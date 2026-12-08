@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="description" content="Rotina, disciplina e recomeço — funciona offline.">
+  <title>Rotina</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <h1 id="title">Hoje</h1>
+    <span id="clock"></span>
+  </header>
+  <main id="view"></main>
+  <nav class="tabs">
+    <button data-tab="hoje" class="active"><span>☀️</span>Hoje</button>
+    <button data-tab="rotina"><span>🗓️</span>Rotina</button>
+    <button data-tab="vagas"><span>📨</span>Vagas</button>
+    <button data-tab="uber"><span>🚗</span>Uber</button>
+    <button data-tab="estudo"><span>📚</span>Estudo</button>
+    <button data-tab="eu"><span>🙂</span>Eu</button>
+  </nav>
+  <script src="app.js"></script>
+</body>
+</html>

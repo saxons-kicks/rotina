@@ -1,0 +1,1475 @@
+{
+ "updatedAt": "2026-12-07T18:44:14.906Z",
+ "sources": [
+  "gupy: 33",
+  "himalayas: 5",
+  "remotive: 0",
+  "jobicy: 0",
+  "inhire: 22",
+  "qabrasil: 0"
+ ],
+ "market": [
+  {
+   "name": "Selenium",
+   "n": 19,
+   "pct": 43,
+   "mine": true
+  },
+  {
+   "name": "Playwright",
+   "n": 17,
+   "pct": 39,
+   "mine": false
+  },
+  {
+   "name": "Postman",
+   "n": 17,
+   "pct": 39,
+   "mine": true
+  },
+  {
+   "name": "SQL",
+   "n": 17,
+   "pct": 39,
+   "mine": true
+  },
+  {
+   "name": "Mobile",
+   "n": 17,
+   "pct": 39,
+   "mine": true
+  },
+  {
+   "name": "IA / LLM",
+   "n": 17,
+   "pct": 39,
+   "mine": true
+  },
+  {
+   "name": "BDD/Cucumber",
+   "n": 15,
+   "pct": 34,
+   "mine": true
+  },
+  {
+   "name": "Cypress",
+   "n": 13,
+   "pct": 30,
+   "mine": true
+  },
+  {
+   "name": "JavaScript",
+   "n": 11,
+   "pct": 25,
+   "mine": true
+  },
+  {
+   "name": "Azure DevOps",
+   "n": 11,
+   "pct": 25,
+   "mine": true
+  },
+  {
+   "name": "Appium",
+   "n": 10,
+   "pct": 23,
+   "mine": true
+  },
+  {
+   "name": "Java",
+   "n": 10,
+   "pct": 23,
+   "mine": true
+  },
+  {
+   "name": "Python",
+   "n": 10,
+   "pct": 23,
+   "mine": false
+  },
+  {
+   "name": "ISTQB",
+   "n": 10,
+   "pct": 23,
+   "mine": false
+  },
+  {
+   "name": "Rest Assured",
+   "n": 9,
+   "pct": 20,
+   "mine": true
+  },
+  {
+   "name": "k6",
+   "n": 9,
+   "pct": 20,
+   "mine": false
+  },
+  {
+   "name": "TypeScript",
+   "n": 9,
+   "pct": 20,
+   "mine": false
+  },
+  {
+   "name": "Inglês",
+   "n": 9,
+   "pct": 20,
+   "mine": false
+  },
+  {
+   "name": "JMeter",
+   "n": 8,
+   "pct": 18,
+   "mine": true
+  },
+  {
+   "name": "GitHub Actions",
+   "n": 6,
+   "pct": 14,
+   "mine": false
+  },
+  {
+   "name": "AWS",
+   "n": 6,
+   "pct": 14,
+   "mine": false
+  },
+  {
+   "name": "Robot Framework",
+   "n": 3,
+   "pct": 7,
+   "mine": false
+  },
+  {
+   "name": "C#/.NET",
+   "n": 3,
+   "pct": 7,
+   "mine": false
+  },
+  {
+   "name": "Docker",
+   "n": 3,
+   "pct": 7,
+   "mine": true
+  },
+  {
+   "name": "Karate",
+   "n": 2,
+   "pct": 5,
+   "mine": false
+  },
+  {
+   "name": "Jenkins",
+   "n": 2,
+   "pct": 5,
+   "mine": false
+  },
+  {
+   "name": "Kubernetes",
+   "n": 1,
+   "pct": 2,
+   "mine": false
+  }
+ ],
+ "jobs": [
+  {
+   "id": "gupy-12973718",
+   "src": "Gupy",
+   "title": "QA Automação Pleno - Segmento Financeiro",
+   "company": "DB",
+   "url": "https://db.gupy.io/job/eyJqb2JJZCI6MTI5NzM3MTgsInNvdXJjZSI6Imd1cHlfcG9ydGFsIn0=?jobBoardSource=gupy_portal",
+   "location": "Remoto (Brasil)",
+   "published": "2026-12-02T15:11:18.984Z",
+   "contract": "CLT",
+   "score": 24,
+   "skills": [
+    "Selenium",
+    "Cypress",
+    "SQL",
+    "Azure DevOps",
+    "API",
+    "Rest Assured",
+    "Postman",
+    "Mobile",
+    "JMeter",
+    "BDD",
+    "Playwright",
+    "CI/CD",
+    "IA",
+    "Financeiro/Seguros"
+   ],
+   "level": "Pleno",
+   "tech": [
+    "Playwright",
+    "Cypress",
+    "Selenium",
+    "Appium",
+    "Karate",
+    "Postman",
+    "Rest Assured",
+    "k6",
+    "JMeter",
+    "SQL",
+    "BDD/Cucumber",
+    "Azure DevOps",
+    "Mobile",
+    "IA / LLM"
+   ],
+   "firstSeen": "2026-12-07T18:08:53.779Z",
+   "notified": true
+  },
+  {
+   "id": "gupy-12913711",
+   "src": "Gupy",
+   "title": "Analista de Quality Assurance Sênior (Home Office) [CLT Determinado - 3 meses]",
+   "company": "Somos BHS 💚",
+   "url": "https://bhs.gupy.io/job/eyJqb2JJZCI6MTI5MTM3MTEsInNvdXJjZSI6Imd1cHlfcG9ydGFsIn0=?jobBoardSource=gupy_portal",
+   "location": "Remoto (Brasil)",
+   "published": "2026-11-18T14:31:54.323Z",
+   "contract": "CLT",
+   "score": 23,
+   "skills": [
+    "Java",
+    "Selenium",
+    "Cypress",
+    "SQL",
+    "Azure DevOps",
+    "API",
+    "Rest Assured",
+    "Postman",
+    "JMeter",
+    "BDD",
+    "Playwright",
+    "CI/CD",
+    "Financeiro/Seguros"
+   ],
+   "level": "Sênior",
+   "tech": [
+    "Playwright",
+    "Cypress",
+    "Selenium",
+    "Postman",
+    "Rest Assured",
+    "JMeter",
+    "Java",
+    "JavaScript",
+    "SQL",
+    "BDD/Cucumber",
+    "Azure DevOps",
+    "ISTQB"
+   ],
+   "firstSeen": "2026-12-07T18:08:53.779Z",
+   "notified": true
+  },
+  {
+   "id": "inh-e5566873-c858-4be4-82eb-a4dfdda450c3",
+   "src": "InHire",
+   "title": "QA com IA",
+   "company": "Framework",
+   "url": "https://frameworkdigital.inhire.app/vagas/e5566873-c858-4be4-82eb-a4dfdda450c3/qa-com-ia",
+   "location": "Remoto (Brasil)",
+   "published": "2026-11-25T18:58:28.839Z",
+   "contract": "CLT/PJ",
+   "score": 21,
+   "skills": [
+    "Selenium",
+    "Cypress",
+    "SQL",
+    "Azure DevOps",
+    "API",
+    "Rest Assured",
+    "Postman",
+    "JMeter",
+    "BDD",
+    "Playwright",
+    "CI/CD",
+    "IA",
+    "Financeiro/Seguros"
+   ],
+   "level": "",
+   "tech": [
+    "Playwright",
+    "Cypress",
+    "Selenium",
+    "Postman",
+    "Rest Assured",
+    "k6",
+    "JMeter",
+    "C#/.NET",
+    "TypeScript",
+    "Python",
+    "SQL",
+    "BDD/Cucumber",
+    "Azure DevOps",
+    "IA / LLM",
+    "ISTQB"
+   ],
+   "firstSeen": "2026-12-07T18:28:32.405Z",
+   "notified": true
+  },
+  {
+   "id": "inh-8f3f3173-bea8-4b11-a682-20c3205c716a",
+   "src": "InHire",
+   "title": "Pessoa Tester / QA (Pleno)",
+   "company": "MJV INNOVATION",
+   "url": "https://mjv.inhire.app/vagas/8f3f3173-bea8-4b11-a682-20c3205c716a/pessoa-tester-qa-pleno",
+   "location": "Remoto (Brasil)",
+   "published": "2026-10-16T12:25:51.932Z",
+   "contract": "CLT",
+   "score": 21,
+   "skills": [
+    "Selenium",
+    "Cypress",
+    "SQL",
+    "Azure DevOps",
+    "API",
+    "Rest Assured",
+    "Postman",
+    "BDD",
+    "Playwright",
+    "CI/CD",
+    "Financeiro/Seguros"
+   ],
+   "level": "Pleno",
+   "tech": [
+    "Playwright",
+    "Cypress",
+    "Selenium",
+    "Postman",
+    "Rest Assured",
+    "SQL",
+    "BDD/Cucumber",
+    "Azure DevOps",
+    "ISTQB"
+   ],
+   "firstSeen": "2026-12-07T18:28:32.405Z",
+   "notified": true
+  },
+  {
+   "id": "him-https://himalayas.app/companies/sprypoint/jobs/senior-sdet-software-development-engineer-in-test",
+   "src": "Himalayas",
+   "title": "Senior SDET (Software Development Engineer in Test)",
+   "company": "SpryPoint",
+   "url": "https://himalayas.app/companies/sprypoint/jobs/senior-sdet-software-development-engineer-in-test?utm_source=api",
+   "location": "Inclui Brasil",
+   "published": "2026-11-19T17:31:46.000Z",
+   "score": 21,
+   "skills": [
+    "Java",
+    "Selenium",
+    "Cypress",
+    "SQL",
+    "API",
+    "Rest Assured",
+    "Postman",
+    "Mobile",
+    "JMeter",
+    "Playwright",
+    "CI/CD",
+    "IA",
+    "Financeiro/Seguros"
+   ],
+   "level": "Sênior",
+   "tech": [
+    "Playwright",
+    "Cypress",
+    "Selenium",
+    "Postman",
+    "Rest Assured",
+    "k6",
+    "JMeter",
+    "Java",
+    "JavaScript",
+    "TypeScript",
+    "Python",
+    "SQL",
+    "GitHub Actions",
+    "Jenkins",
+    "Docker",
+    "AWS",
+    "Mobile",
+    "IA / LLM"
+   ],
+   "firstSeen": "2026-12-07T18:08:53.779Z",
+   "notified": true
+  },
+  {
+   "id": "inh-74bdaa0d-7f7c-4f2a-a1f0-297f519b7837",
+   "src": "InHire",
+   "title": "QA Pleno",
+   "company": "ASC Solutions",
+   "url": "https://ascsolutions.inhire.app/vagas/74bdaa0d-7f7c-4f2a-a1f0-297f519b7837/qa-pleno",
+   "location": "Remoto (Brasil)",
+   "published": "2026-12-01T19:13:50.621Z",
+   "contract": "PJ",
+   "score": 18,
+   "skills": [
+    "Selenium",
+    "Cypress",
+    "SQL",
+    "Azure DevOps",
+    "API",
+    "Postman",
+    "Playwright",
+    "CI/CD",
+    "IA"
+   ],
+   "level": "Pleno",
+   "tech": [
+    "Playwright",
+    "Cypress",
+    "Selenium",
+    "Postman",
+    "SQL",
+    "Azure DevOps",
+    "IA / LLM",
+    "ISTQB"
+   ],
+   "firstSeen": "2026-12-07T18:28:32.405Z",
+   "notified": true
+  },
+  {
+   "id": "inh-38e1b19b-de46-4b66-94ce-2660ccc19ca7",
+   "src": "InHire",
+   "title": "QA Especialista",
+   "company": "Eclipseworks",
+   "url": "https://eclipseworks.inhire.app/vagas/38e1b19b-de46-4b66-94ce-2660ccc19ca7/qa-especialista",
+   "location": "Remoto (Brasil)",
+   "published": "2025-07-17T20:43:02.180Z",
+   "contract": "PJ",
+   "score": 17,
+   "skills": [
+    "Java",
+    "Selenium",
+    "Cypress",
+    "SQL",
+    "API",
+    "Mobile",
+    "BDD",
+    "IA",
+    "Financeiro/Seguros"
+   ],
+   "level": "Sênior",
+   "tech": [
+    "Cypress",
+    "Selenium",
+    "Robot Framework",
+    "Java",
+    "Python",
+    "SQL",
+    "BDD/Cucumber",
+    "AWS",
+    "Mobile",
+    "IA / LLM"
+   ],
+   "firstSeen": "2026-12-07T18:28:32.405Z",
+   "notified": true
+  },
+  {
+   "id": "inh-d566334e-4636-4e76-818e-7987cc96814d",
+   "src": "InHire",
+   "title": "QA Senior",
+   "company": "Eclipseworks",
+   "url": "https://eclipseworks.inhire.app/vagas/d566334e-4636-4e76-818e-7987cc96814d/qa-senior",
+   "location": "Remoto (Brasil)",
+   "published": "2025-07-03T15:45:25.103Z",
+   "contract": "PJ",
+   "score": 17,
+   "skills": [
+    "Java",
+    "Selenium",
+    "Cypress",
+    "SQL",
+    "API",
+    "Mobile",
+    "BDD",
+    "IA",
+    "Financeiro/Seguros"
+   ],
+   "level": "Sênior",
+   "tech": [
+    "Cypress",
+    "Selenium",
+    "Robot Framework",
+    "Java",
+    "Python",
+    "SQL",
+    "BDD/Cucumber",
+    "AWS",
+    "Mobile",
+    "IA / LLM"
+   ],
+   "firstSeen": "2026-12-07T18:28:32.405Z",
+   "notified": true
+  },
+  {
+   "id": "inh-1d56009f-64e1-47c3-a9e9-196422e253c0",
+   "src": "InHire",
+   "title": "Analista de Testes Sênior — Automação",
+   "company": "Pantheon",
+   "url": "https://pantheon.inhire.app/vagas/1d56009f-64e1-47c3-a9e9-196422e253c0/analista-de-testes-senior-automacao",
+   "location": "Remoto (Brasil)",
+   "published": "2026-10-28T19:57:34.002Z",
+   "contract": "CLT",
+   "score": 16,
+   "skills": [
+    "Selenium",
+    "Cypress",
+    "Azure DevOps",
+    "API",
+    "Postman",
+    "Mobile",
+    "JMeter",
+    "Playwright",
+    "CI/CD",
+    "Financeiro/Seguros"
+   ],
+   "level": "Sênior",
+   "tech": [
+    "Playwright",
+    "Cypress",
+    "Selenium",
+    "Appium",
+    "Robot Framework",
+    "Postman",
+    "k6",
+    "JMeter",
+    "Python",
+    "Azure DevOps",
+    "Docker"
+   ],
+   "firstSeen": "2026-12-07T18:28:32.405Z",
+   "notified": true
+  },
+  {
+   "id": "inh-46bd4b73-0895-4958-9865-1ea5fb14d47b",
+   "src": "InHire",
+   "title": "Pessoa Quality Assurance PL",
+   "company": "Zallpy Digital",
+   "url": "https://zallpy.inhire.app/vagas/46bd4b73-0895-4958-9865-1ea5fb14d47b/pessoa-quality-assurance-pl",
+   "location": "Remoto (Brasil)",
+   "published": "2026-11-30T14:18:36.421Z",
+   "contract": "PJ/Cooperado",
+   "score": 16,
+   "skills": [
+    "Selenium",
+    "Cypress",
+    "SQL",
+    "API",
+    "Postman",
+    "Playwright",
+    "CI/CD",
+    "Financeiro/Seguros"
+   ],
+   "level": "Pleno",
+   "tech": [
+    "Playwright",
+    "Cypress",
+    "Selenium",
+    "Postman",
+    "SQL"
+   ],
+   "firstSeen": "2026-12-07T18:28:32.405Z",
+   "notified": true
+  },
+  {
+   "id": "gupy-12984298",
+   "src": "Gupy",
+   "title": "Tecnologia - Analista de Qualidade - QA",
+   "company": "Finx",
+   "url": "https://finx.gupy.io/job/eyJqb2JJZCI6MTI5ODQyOTgsInNvdXJjZSI6Imd1cHlfcG9ydGFsIn0=?jobBoardSource=gupy_portal",
+   "location": "Remoto (Brasil)",
+   "published": "2026-12-03T20:59:21.083Z",
+   "contract": "PJ",
+   "score": 16,
+   "skills": [
+    "Java",
+    "SQL",
+    "API",
+    "Rest Assured",
+    "Postman",
+    "Mobile",
+    "JMeter",
+    "Playwright",
+    "CI/CD",
+    "IA",
+    "Financeiro/Seguros"
+   ],
+   "level": "",
+   "tech": [
+    "Playwright",
+    "Karate",
+    "Postman",
+    "Rest Assured",
+    "k6",
+    "JMeter",
+    "Java",
+    "JavaScript",
+    "TypeScript",
+    "Python",
+    "SQL",
+    "GitHub Actions",
+    "Kubernetes",
+    "Mobile",
+    "IA / LLM"
+   ],
+   "firstSeen": "2026-12-07T18:08:53.779Z",
+   "notified": true
+  },
+  {
+   "id": "inh-d89fef2a-2c45-4ecb-9a27-e801d6234c63",
+   "src": "InHire",
+   "title": "QA Pleno - Banco de Talentos",
+   "company": "Tinnova",
+   "url": "https://tinnova.inhire.app/vagas/d89fef2a-2c45-4ecb-9a27-e801d6234c63/qa-pleno-banco-de-talentos",
+   "location": "Remoto (Brasil)",
+   "published": "2025-04-15T11:56:49.663Z",
+   "contract": "PJ",
+   "score": 15,
+   "skills": [
+    "Selenium",
+    "Cypress",
+    "API",
+    "Postman",
+    "Mobile",
+    "JMeter",
+    "BDD",
+    "Financeiro/Seguros"
+   ],
+   "level": "Pleno",
+   "tech": [
+    "Cypress",
+    "Selenium",
+    "Postman",
+    "JMeter",
+    "BDD/Cucumber",
+    "Mobile",
+    "ISTQB"
+   ],
+   "firstSeen": "2026-12-07T18:28:32.405Z",
+   "notified": true
+  },
+  {
+   "id": "inh-bc75d67c-6370-4f0e-9afc-095556f2da5d",
+   "src": "InHire",
+   "title": "QA - Tech Lead",
+   "company": "MJV INNOVATION",
+   "url": "https://mjv.inhire.app/vagas/bc75d67c-6370-4f0e-9afc-095556f2da5d/qa-tech-lead",
+   "location": "Remoto (Brasil)",
+   "published": "2026-11-18T16:46:21.011Z",
+   "contract": "CLT",
+   "score": 14,
+   "skills": [
+    "Selenium",
+    "Cypress",
+    "SQL",
+    "API",
+    "Playwright",
+    "CI/CD",
+    "IA",
+    "Financeiro/Seguros"
+   ],
+   "level": "Sênior",
+   "tech": [
+    "Playwright",
+    "Cypress",
+    "Selenium",
+    "SQL",
+    "IA / LLM"
+   ],
+   "firstSeen": "2026-12-07T18:28:32.405Z",
+   "notified": true
+  },
+  {
+   "id": "gupy-12797958",
+   "src": "Gupy",
+   "title": "QA Automação Especialista - Segmento Varejista",
+   "company": "DB",
+   "url": "https://db.gupy.io/job/eyJqb2JJZCI6MTI3OTc5NTgsInNvdXJjZSI6Imd1cHlfcG9ydGFsIn0=?jobBoardSource=gupy_portal",
+   "location": "Remoto (Brasil)",
+   "published": "2026-10-28T18:41:28.880Z",
+   "contract": "CLT",
+   "score": 14,
+   "skills": [
+    "Selenium",
+    "SQL",
+    "API",
+    "Rest Assured",
+    "Mobile",
+    "Playwright",
+    "CI/CD",
+    "IA",
+    "Financeiro/Seguros"
+   ],
+   "level": "Sênior",
+   "tech": [
+    "Playwright",
+    "Selenium",
+    "Appium",
+    "Rest Assured",
+    "JavaScript",
+    "TypeScript",
+    "Jenkins",
+    "Mobile",
+    "IA / LLM"
+   ],
+   "firstSeen": "2026-12-07T18:08:53.779Z",
+   "notified": true
+  },
+  {
+   "id": "gupy-12790140",
+   "src": "Gupy",
+   "title": "Analista de Testes Pl (Foco em Automação & Backend)",
+   "company": "Stefanini Group",
+   "url": "https://stefanini.gupy.io/job/eyJqb2JJZCI6MTI3OTAxNDAsInNvdXJjZSI6Imd1cHlfcG9ydGFsIn0=?jobBoardSource=gupy_portal",
+   "location": "Remoto (Brasil)",
+   "published": "2026-10-27T15:51:39.763Z",
+   "contract": "CLT",
+   "score": 14,
+   "skills": [
+    "Java",
+    "SQL",
+    "API",
+    "Rest Assured",
+    "BDD",
+    "CI/CD",
+    "IA"
+   ],
+   "level": "Pleno",
+   "tech": [
+    "Rest Assured",
+    "Java",
+    "JavaScript",
+    "TypeScript",
+    "Python",
+    "SQL",
+    "BDD/Cucumber",
+    "IA / LLM"
+   ],
+   "firstSeen": "2026-12-07T18:08:53.779Z",
+   "notified": true
+  },
+  {
+   "id": "gupy-12864742",
+   "src": "Gupy",
+   "title": "Analista de Testes/Qualidade – Sênior",
+   "company": "Montreal | Tecnologia e Inovação",
+   "url": "https://montreal.gupy.io/job/eyJqb2JJZCI6MTI4NjQ3NDIsInNvdXJjZSI6Imd1cHlfcG9ydGFsIn0=?jobBoardSource=gupy_portal",
+   "location": "Remoto (Brasil)",
+   "published": "2026-11-11T15:08:25.520Z",
+   "contract": "CLT",
+   "score": 13,
+   "skills": [
+    "Selenium",
+    "SQL",
+    "API",
+    "Rest Assured",
+    "Postman",
+    "Mobile",
+    "JMeter",
+    "BDD"
+   ],
+   "level": "Sênior",
+   "tech": [
+    "Selenium",
+    "Appium",
+    "Postman",
+    "Rest Assured",
+    "JMeter",
+    "SQL",
+    "BDD/Cucumber",
+    "Mobile",
+    "ISTQB"
+   ],
+   "firstSeen": "2026-12-07T18:08:53.779Z",
+   "notified": true
+  },
+  {
+   "id": "gupy-12843099",
+   "src": "Gupy",
+   "title": "Analista de Automação de Testes Pl",
+   "company": "Stefanini Group",
+   "url": "https://stefanini.gupy.io/job/eyJqb2JJZCI6MTI4NDMwOTksInNvdXJjZSI6Imd1cHlfcG9ydGFsIn0=?jobBoardSource=gupy_portal",
+   "location": "Remoto (Brasil)",
+   "published": "2026-11-05T18:22:38.239Z",
+   "contract": "CLT",
+   "score": 13,
+   "skills": [
+    "Java",
+    "Selenium",
+    "Mobile",
+    "BDD",
+    "CI/CD",
+    "IA",
+    "Financeiro/Seguros"
+   ],
+   "level": "Pleno",
+   "tech": [
+    "Selenium",
+    "Appium",
+    "Java",
+    "BDD/Cucumber",
+    "IA / LLM"
+   ],
+   "firstSeen": "2026-12-07T18:08:53.779Z",
+   "notified": true
+  },
+  {
+   "id": "gupy-12927210",
+   "src": "Gupy",
+   "title": "Analista de Automação de Testes Pleno",
+   "company": "Stefanini Group",
+   "url": "https://stefanini.gupy.io/job/eyJqb2JJZCI6MTI5MjcyMTAsInNvdXJjZSI6Imd1cHlfcG9ydGFsIn0=?jobBoardSource=gupy_portal",
+   "location": "Remoto (Brasil)",
+   "published": "2026-11-23T12:26:17.075Z",
+   "contract": "CLT",
+   "score": 12,
+   "skills": [
+    "Java",
+    "Selenium",
+    "Mobile",
+    "BDD",
+    "IA",
+    "Financeiro/Seguros"
+   ],
+   "level": "Pleno",
+   "tech": [
+    "Selenium",
+    "Appium",
+    "Java",
+    "BDD/Cucumber",
+    "IA / LLM"
+   ],
+   "firstSeen": "2026-12-07T18:08:53.779Z",
+   "notified": true
+  },
+  {
+   "id": "him-https://himalayas.app/companies/dev-pro/jobs/test-engineer-automation-career-opportunities-at-dev-pro-01",
+   "src": "Himalayas",
+   "title": "Test Engineer Automation Career Opportunities at Dev.Pro - 01",
+   "company": "Dev.Pro",
+   "url": "https://himalayas.app/companies/dev-pro/jobs/test-engineer-automation-career-opportunities-at-dev-pro-01?utm_source=api",
+   "location": "Inclui Brasil",
+   "published": "2026-11-19T18:03:19.000Z",
+   "score": 11,
+   "skills": [
+    "Java",
+    "Selenium",
+    "SQL",
+    "API",
+    "Mobile",
+    "CI/CD"
+   ],
+   "level": "",
+   "tech": [
+    "Selenium",
+    "Appium",
+    "Java",
+    "C#/.NET",
+    "JavaScript",
+    "Python",
+    "Mobile",
+    "Inglês"
+   ],
+   "firstSeen": "2026-12-07T18:08:53.779Z",
+   "notified": true
+  },
+  {
+   "id": "inh-337467d8-39f5-4157-a605-f20a7aeef4ff",
+   "src": "InHire",
+   "title": "PESSOA ENGENHEIRA DE TESTES AUTOMATIZADOS - (REMOTO)",
+   "company": "Pitang",
+   "url": "https://pitang.inhire.app/vagas/337467d8-39f5-4157-a605-f20a7aeef4ff/pessoa-engenheira-de-testes-automatizados-remoto",
+   "location": "Remoto (Brasil)",
+   "published": "2026-12-02T17:24:30.361Z",
+   "contract": "",
+   "score": 9,
+   "skills": [
+    "Azure DevOps",
+    "API",
+    "Postman",
+    "Mobile",
+    "BDD",
+    "Playwright",
+    "CI/CD"
+   ],
+   "level": "",
+   "tech": [
+    "Playwright",
+    "Postman",
+    "k6",
+    "JavaScript",
+    "TypeScript",
+    "BDD/Cucumber",
+    "Azure DevOps",
+    "Mobile"
+   ],
+   "firstSeen": "2026-12-07T18:28:32.405Z",
+   "notified": true
+  },
+  {
+   "id": "inh-6e54fca0-bccd-4550-b49c-b5847b31dd78",
+   "src": "InHire",
+   "title": "Pessoa Quality Assurance PL",
+   "company": "Zallpy Digital",
+   "url": "https://zallpy.inhire.app/vagas/6e54fca0-bccd-4550-b49c-b5847b31dd78/pessoa-quality-assurance-pl",
+   "location": "Remoto (Brasil)",
+   "published": "2026-12-01T12:48:45.535Z",
+   "contract": "PJ/Cooperado",
+   "score": 9,
+   "skills": [
+    "SQL",
+    "Azure DevOps",
+    "API",
+    "Financeiro/Seguros"
+   ],
+   "level": "Pleno",
+   "tech": [
+    "SQL",
+    "Azure DevOps"
+   ],
+   "firstSeen": "2026-12-07T18:28:32.405Z",
+   "notified": true
+  },
+  {
+   "id": "inh-c7acec06-2d3f-42d2-b797-77e22647335d",
+   "src": "InHire",
+   "title": "Pessoa Tester / QA (Automatizado)",
+   "company": "MJV INNOVATION",
+   "url": "https://mjv.inhire.app/vagas/c7acec06-2d3f-42d2-b797-77e22647335d/pessoa-tester-qa-automatizado",
+   "location": "Remoto (Brasil)",
+   "published": "2026-11-27T19:04:44.633Z",
+   "contract": "CLT",
+   "score": 8,
+   "skills": [
+    "API",
+    "Postman",
+    "Mobile",
+    "Playwright",
+    "CI/CD",
+    "IA",
+    "Financeiro/Seguros"
+   ],
+   "level": "",
+   "tech": [
+    "Playwright",
+    "Appium",
+    "Postman",
+    "JavaScript",
+    "TypeScript",
+    "GitHub Actions",
+    "AWS",
+    "Mobile",
+    "IA / LLM",
+    "ISTQB"
+   ],
+   "firstSeen": "2026-12-07T18:28:32.405Z",
+   "notified": true
+  },
+  {
+   "id": "inh-6f6dad2f-6de5-4d65-8f98-622784cb86c0",
+   "src": "InHire",
+   "title": "Analista de Testes Sênior",
+   "company": "Pantheon",
+   "url": "https://pantheon.inhire.app/vagas/6f6dad2f-6de5-4d65-8f98-622784cb86c0/analista-de-testes-senior",
+   "location": "Remoto (Brasil)",
+   "published": "2026-04-15T20:09:19.977Z",
+   "contract": "CLT",
+   "score": 8,
+   "skills": [
+    "SQL",
+    "Azure DevOps",
+    "API",
+    "Postman",
+    "BDD"
+   ],
+   "level": "Sênior",
+   "tech": [
+    "Postman",
+    "SQL",
+    "BDD/Cucumber",
+    "Azure DevOps"
+   ],
+   "firstSeen": "2026-12-07T18:28:32.405Z",
+   "notified": true
+  },
+  {
+   "id": "him-https://himalayas.app/companies/tripleten/jobs/automation-qa-teaching-experts-python-5204544312",
+   "src": "Himalayas",
+   "title": "Automation QA Teaching Experts (Python)",
+   "company": "TripleTen",
+   "url": "https://himalayas.app/companies/tripleten/jobs/automation-qa-teaching-experts-python-5204544312?utm_source=api",
+   "location": "Inclui Brasil",
+   "published": "2026-11-01T12:32:16.000Z",
+   "score": 8,
+   "skills": [
+    "Selenium",
+    "SQL",
+    "API",
+    "Postman",
+    "Mobile"
+   ],
+   "level": "",
+   "tech": [
+    "Selenium",
+    "Postman",
+    "Python",
+    "SQL",
+    "Mobile",
+    "Inglês"
+   ],
+   "firstSeen": "2026-12-07T18:08:53.779Z",
+   "notified": true
+  },
+  {
+   "id": "inh-88018272-21f3-42b7-8221-3461673d9756",
+   "src": "InHire",
+   "title": "Analista de QA Pleno- Home Office",
+   "company": "Atlas",
+   "url": "https://atlastechnol.inhire.app/vagas/88018272-21f3-42b7-8221-3461673d9756/analista-de-qa-pleno-home-office",
+   "location": "Remoto (Brasil)",
+   "published": "2026-09-15T15:32:17.974Z",
+   "contract": "CLT",
+   "score": 7,
+   "skills": [
+    "API",
+    "Postman",
+    "Playwright",
+    "CI/CD"
+   ],
+   "level": "Pleno",
+   "tech": [
+    "Playwright",
+    "Postman",
+    "k6",
+    "GitHub Actions",
+    "AWS"
+   ],
+   "firstSeen": "2026-12-07T18:28:32.405Z",
+   "notified": true
+  },
+  {
+   "id": "gupy-12804166",
+   "src": "Gupy",
+   "title": "Mid-Level UiPath Test Automation Developer | QA",
+   "company": "Smarthis",
+   "url": "https://smarthis.gupy.io/job/eyJqb2JJZCI6MTI4MDQxNjYsInNvdXJjZSI6Imd1cHlfcG9ydGFsIn0=?jobBoardSource=gupy_portal",
+   "location": "Remoto (Brasil)",
+   "published": "2026-10-29T14:13:34.035Z",
+   "contract": "CLT",
+   "score": 7,
+   "skills": [
+    "API",
+    "CI/CD",
+    "IA",
+    "Financeiro/Seguros"
+   ],
+   "level": "Pleno",
+   "tech": [
+    "IA / LLM",
+    "Inglês"
+   ],
+   "firstSeen": "2026-12-07T18:08:53.779Z",
+   "notified": true
+  },
+  {
+   "id": "gupy-12756439",
+   "src": "Gupy",
+   "title": "Analista de Teste Automatizados | QA",
+   "company": "Smarthis",
+   "url": "https://smarthis.gupy.io/job/eyJqb2JJZCI6MTI3NTY0MzksInNvdXJjZSI6Imd1cHlfcG9ydGFsIn0=?jobBoardSource=gupy_portal",
+   "location": "Remoto (Brasil)",
+   "published": "2026-10-20T20:01:57.261Z",
+   "contract": "CLT",
+   "score": 7,
+   "skills": [
+    "Selenium",
+    "SQL",
+    "IA",
+    "Financeiro/Seguros"
+   ],
+   "level": "",
+   "tech": [
+    "Selenium",
+    "Python",
+    "Docker",
+    "IA / LLM",
+    "Inglês"
+   ],
+   "firstSeen": "2026-12-07T18:08:53.779Z",
+   "notified": true
+  },
+  {
+   "id": "inh-d91f2f0f-b83a-4079-b9db-4d9b5fb91585",
+   "src": "InHire",
+   "title": "Pessoa Tester / QA",
+   "company": "MJV INNOVATION",
+   "url": "https://mjv.inhire.app/vagas/d91f2f0f-b83a-4079-b9db-4d9b5fb91585/pessoa-tester-qa",
+   "location": "Remoto (Brasil)",
+   "published": "2026-11-30T12:27:55.875Z",
+   "contract": "CLT",
+   "score": 6,
+   "skills": [
+    "SQL",
+    "API",
+    "Postman",
+    "Financeiro/Seguros"
+   ],
+   "level": "",
+   "tech": [
+    "Postman",
+    "SQL"
+   ],
+   "firstSeen": "2026-12-07T18:28:32.405Z",
+   "notified": true
+  },
+  {
+   "id": "inh-033c7b5f-8da4-403a-9a6f-a392ae2756a6",
+   "src": "InHire",
+   "title": "[Banco de Talentos] Pessoa Tester / QA (Automatizado)",
+   "company": "MJV INNOVATION",
+   "url": "https://mjv.inhire.app/vagas/033c7b5f-8da4-403a-9a6f-a392ae2756a6/banco-de-talentos-pessoa-tester-qa-automatizado",
+   "location": "Remoto (Brasil)",
+   "published": "2026-11-11T14:41:51.733Z",
+   "contract": "CLT",
+   "score": 6,
+   "skills": [
+    "API",
+    "Mobile",
+    "Playwright",
+    "CI/CD",
+    "Financeiro/Seguros"
+   ],
+   "level": "",
+   "tech": [
+    "Playwright",
+    "Appium",
+    "k6",
+    "JavaScript",
+    "TypeScript",
+    "GitHub Actions",
+    "Mobile"
+   ],
+   "firstSeen": "2026-12-07T18:28:32.405Z",
+   "notified": true
+  },
+  {
+   "id": "inh-1ec41eae-7f42-4fdf-bd57-5400eb78989d",
+   "src": "InHire",
+   "title": "Pessoa Quality Assurance PL",
+   "company": "Zallpy Digital",
+   "url": "https://zallpy.inhire.app/vagas/1ec41eae-7f42-4fdf-bd57-5400eb78989d/pessoa-quality-assurance-pl",
+   "location": "Remoto (Brasil)",
+   "published": "2026-11-30T20:57:15.341Z",
+   "contract": "PJ/Cooperado",
+   "score": 6,
+   "skills": [
+    "API",
+    "CI/CD",
+    "Financeiro/Seguros"
+   ],
+   "level": "Pleno",
+   "tech": [],
+   "firstSeen": "2026-12-07T18:28:32.405Z",
+   "notified": true
+  },
+  {
+   "id": "him-https://himalayas.app/companies/fanatee/jobs/qa-analyst-ii",
+   "src": "Himalayas",
+   "title": "QA Analyst II",
+   "company": "Fanatee",
+   "url": "https://himalayas.app/companies/fanatee/jobs/qa-analyst-ii?utm_source=api",
+   "location": "Inclui Brasil",
+   "published": "2026-11-19T18:08:29.000Z",
+   "score": 6,
+   "skills": [
+    "Azure DevOps",
+    "Mobile",
+    "IA",
+    "Financeiro/Seguros"
+   ],
+   "level": "Pleno",
+   "tech": [
+    "C#/.NET",
+    "Azure DevOps",
+    "Mobile",
+    "IA / LLM",
+    "Inglês"
+   ],
+   "firstSeen": "2026-12-07T18:08:53.779Z",
+   "notified": true
+  },
+  {
+   "id": "him-https://himalayas.app/companies/onfleet/jobs/senior-sdet-agentic-quality",
+   "src": "Himalayas",
+   "title": "Senior SDET, Agentic Quality",
+   "company": "Onfleet",
+   "url": "https://himalayas.app/companies/onfleet/jobs/senior-sdet-agentic-quality?utm_source=api",
+   "location": "Inclui Brasil",
+   "published": "2026-11-19T17:05:58.000Z",
+   "score": 6,
+   "skills": [
+    "Cypress",
+    "Mobile",
+    "Playwright",
+    "CI/CD",
+    "IA"
+   ],
+   "level": "Sênior",
+   "tech": [
+    "Playwright",
+    "Cypress",
+    "Appium",
+    "JavaScript",
+    "TypeScript",
+    "GitHub Actions",
+    "AWS",
+    "Mobile",
+    "IA / LLM",
+    "Inglês"
+   ],
+   "firstSeen": "2026-12-07T18:08:53.779Z",
+   "notified": true
+  },
+  {
+   "id": "inh-a9b052bd-bfc4-490d-b556-3f316cd37d14",
+   "src": "InHire",
+   "title": "Engenheiro de Qualidade SAP (QA Manual) Pleno (Remoto) - 210448-1",
+   "company": "ICON Solutions do Brasil",
+   "url": "https://iconit.inhire.app/vagas/a9b052bd-bfc4-490d-b556-3f316cd37d14/engenheiro-de-qualidade-sap-qa-manual-pleno-remoto-210448-1",
+   "location": "Remoto (Brasil)",
+   "published": "2026-10-08T14:16:36.388Z",
+   "contract": "",
+   "score": 4,
+   "skills": [
+    "Azure DevOps"
+   ],
+   "level": "Pleno",
+   "tech": [
+    "Azure DevOps"
+   ],
+   "firstSeen": "2026-12-07T18:28:32.405Z",
+   "notified": true
+  },
+  {
+   "id": "gupy-12778229",
+   "src": "Gupy",
+   "title": "QA Engineer",
+   "company": "SoftDesign",
+   "url": "https://softdesign.gupy.io/job/eyJqb2JJZCI6MTI3NzgyMjksInNvdXJjZSI6Imd1cHlfcG9ydGFsIn0=?jobBoardSource=gupy_portal",
+   "location": "Remoto (Brasil)",
+   "published": "2026-10-23T20:54:11.539Z",
+   "contract": "CLT",
+   "score": 4,
+   "skills": [
+    "Java",
+    "CI/CD"
+   ],
+   "level": "",
+   "tech": [
+    "Java",
+    "ISTQB"
+   ],
+   "firstSeen": "2026-12-07T18:08:53.779Z",
+   "notified": true
+  },
+  {
+   "id": "gupy-12732601",
+   "src": "Gupy",
+   "title": "Engenheiro Quality Assurance Sênior | TRACK&FIELD",
+   "company": "🚀 A seleção já está rolando na Track&Field! Vem com a gente?",
+   "url": "https://tfcarreira.gupy.io/job/eyJqb2JJZCI6MTI3MzI2MDEsInNvdXJjZSI6Imd1cHlfcG9ydGFsIn0=?jobBoardSource=gupy_portal",
+   "location": "Remoto (Brasil)",
+   "published": "2026-10-19T19:37:01.055Z",
+   "contract": "CLT",
+   "score": 4,
+   "skills": [
+    "API",
+    "Mobile",
+    "CI/CD"
+   ],
+   "level": "Sênior",
+   "tech": [
+    "Mobile"
+   ],
+   "firstSeen": "2026-12-07T18:08:53.779Z",
+   "notified": true
+  },
+  {
+   "id": "gupy-12888508",
+   "src": "Gupy",
+   "title": "ANALISTA DE TESTE PL",
+   "company": "Globalweb",
+   "url": "https://sejaglobalweb.gupy.io/job/eyJqb2JJZCI6MTI4ODg1MDgsInNvdXJjZSI6Imd1cHlfcG9ydGFsIn0=?jobBoardSource=gupy_portal",
+   "location": "Remoto (Brasil)",
+   "published": "2026-12-03T21:23:54.607Z",
+   "contract": "CLT",
+   "score": 4,
+   "skills": [
+    "BDD",
+    "Financeiro/Seguros"
+   ],
+   "level": "Pleno",
+   "tech": [
+    "BDD/Cucumber",
+    "ISTQB"
+   ],
+   "firstSeen": "2026-12-07T18:08:53.779Z",
+   "notified": true
+  },
+  {
+   "id": "inh-2db81087-561f-4e34-b9cc-78434e6ed3a4",
+   "src": "InHire",
+   "title": "Profissional Analista de Testes de Software Sênior",
+   "company": "Radix",
+   "url": "https://radix.inhire.app/vagas/2db81087-561f-4e34-b9cc-78434e6ed3a4/profissional-analista-de-testes-de-software-senior",
+   "location": "Remoto (Brasil)",
+   "published": "2026-05-20T21:21:52.518Z",
+   "contract": "CLT",
+   "score": 3,
+   "skills": [
+    "API",
+    "Playwright"
+   ],
+   "level": "Sênior",
+   "tech": [
+    "Playwright",
+    "k6",
+    "JavaScript"
+   ],
+   "firstSeen": "2026-12-07T18:28:32.405Z",
+   "notified": true
+  },
+  {
+   "id": "gupy-12840519",
+   "src": "Gupy",
+   "title": "ANALISTA DE REQUISITOS E TESTES SR - RHA4431",
+   "company": "Spread Tecnologia",
+   "url": "https://spread.gupy.io/job/eyJqb2JJZCI6MTI4NDA1MTksInNvdXJjZSI6Imd1cHlfcG9ydGFsIn0=?jobBoardSource=gupy_portal",
+   "location": "Remoto (Brasil)",
+   "published": "2026-11-05T21:07:25.574Z",
+   "contract": "CLT",
+   "score": 3,
+   "skills": [
+    "SQL",
+    "BDD"
+   ],
+   "level": "Sênior",
+   "tech": [
+    "BDD/Cucumber"
+   ],
+   "firstSeen": "2026-12-07T18:08:53.779Z",
+   "notified": true
+  },
+  {
+   "id": "inh-41129a54-84e3-46f7-a560-dfc3e5c505ea",
+   "src": "InHire",
+   "title": "QA Manual Pleno/Sênior (Remoto)",
+   "company": "ICON Solutions do Brasil",
+   "url": "https://iconit.inhire.app/vagas/41129a54-84e3-46f7-a560-dfc3e5c505ea/qa-manual-pleno-senior-remoto",
+   "location": "Remoto (Brasil)",
+   "published": "2026-11-18T11:24:27.733Z",
+   "contract": "",
+   "score": 2,
+   "skills": [],
+   "level": "Pleno",
+   "tech": [],
+   "firstSeen": "2026-12-07T18:28:32.405Z",
+   "notified": true
+  },
+  {
+   "id": "inh-92384c6a-008c-467d-8b85-253b4b147d11",
+   "src": "InHire",
+   "title": "QA SAP Pleno/Sênior (Remoto)",
+   "company": "ICON Solutions do Brasil",
+   "url": "https://iconit.inhire.app/vagas/92384c6a-008c-467d-8b85-253b4b147d11/qa-sap-pleno-senior-remoto",
+   "location": "Remoto (Brasil)",
+   "published": "2026-12-03T17:49:23.973Z",
+   "contract": "",
+   "score": 2,
+   "skills": [],
+   "level": "Pleno",
+   "tech": [],
+   "firstSeen": "2026-12-07T18:28:32.405Z",
+   "notified": true
+  },
+  {
+   "id": "gupy-1939305",
+   "src": "Gupy",
+   "title": "Banco de Talentos - Quality Assurance",
+   "company": "Mesa Mobile Thinking",
+   "url": "https://mesainc&59344&inactive.gupy.io/job/eyJqb2JJZCI6MTkzOTMwNSwic291cmNlIjoiZ3VweV9wb3J0YWwifQ==?jobBoardSource=gupy_portal",
+   "location": "Remoto (Brasil)",
+   "published": "2022-05-26T20:45:46.816Z",
+   "contract": "CLT",
+   "score": 2,
+   "skills": [
+    "Mobile",
+    "Financeiro/Seguros"
+   ],
+   "level": "",
+   "tech": [
+    "Mobile",
+    "Inglês",
+    "ISTQB"
+   ],
+   "firstSeen": "2026-12-07T18:08:53.779Z",
+   "notified": true
+  },
+  {
+   "id": "inh-7934c7b4-4b2e-4413-8561-c2c3d4ae71fe",
+   "src": "InHire",
+   "title": "Analista de Testes/QA",
+   "company": "MJV INNOVATION",
+   "url": "https://mjv.inhire.app/vagas/7934c7b4-4b2e-4413-8561-c2c3d4ae71fe/analista-de-testes-qa",
+   "location": "Remoto (Brasil)",
+   "published": "2026-11-09T13:34:53.792Z",
+   "contract": "CLT",
+   "score": 1,
+   "skills": [
+    "Financeiro/Seguros"
+   ],
+   "level": "",
+   "tech": [],
+   "firstSeen": "2026-12-07T18:28:32.405Z",
+   "notified": true
+  },
+  {
+   "id": "gupy-11206891",
+   "src": "Gupy",
+   "title": "Analista de QA Sênior",
+   "company": "Claranet Technology S.A.",
+   "url": "https://claranet.gupy.io/job/eyJqb2JJZCI6MTEyMDY4OTEsInNvdXJjZSI6Imd1cHlfcG9ydGFsIn0=?jobBoardSource=gupy_portal",
+   "location": "Remoto (Brasil)",
+   "published": "2026-05-13T12:53:21.402Z",
+   "contract": "PJ",
+   "score": 0,
+   "skills": [],
+   "level": "Sênior",
+   "tech": [
+    "Inglês"
+   ],
+   "firstSeen": "2026-12-07T18:08:53.779Z",
+   "notified": true
+  },
+  {
+   "id": "gupy-7494999",
+   "src": "Gupy",
+   "title": "Analista de QA SalesForce",
+   "company": "Gauge",
+   "url": "https://gaugecarreiras.gupy.io/job/eyJqb2JJZCI6NzQ5NDk5OSwic291cmNlIjoiZ3VweV9wb3J0YWwifQ==?jobBoardSource=gupy_portal",
+   "location": "Remoto (Brasil)",
+   "published": "2024-07-18T20:33:25.776Z",
+   "contract": "",
+   "score": 0,
+   "skills": [],
+   "level": "",
+   "tech": [
+    "Inglês"
+   ],
+   "firstSeen": "2026-12-07T18:08:53.779Z",
+   "notified": true
+  }
+ ]
+}

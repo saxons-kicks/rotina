@@ -1,0 +1,38 @@
+name: Robô de vagas
+
+on:
+  schedule:
+    - cron: '0 13 * * *'   # 10:00 no Ceará — só coleta, sem aviso
+    - cron: '0 21 * * *'   # 18:00 no Ceará — coleta + resumo do dia por e-mail
+  workflow_dispatch:        # botão "Run workflow" para rodar na hora
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency: vagas
+
+jobs:
+  buscar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Buscar vagas
+        run: node scripts/vagas.mjs
+        env:
+          # Resumo por e-mail só na execução das 18h (ou quando rodar na mão)
+          DIGEST: ${{ github.event.schedule == '0 21 * * *' || github.event_name == 'workflow_dispatch' }}
+      - name: Salvar e avisar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "robo-de-vagas"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add vagas.json
+          git diff --cached --quiet || { git commit -m "Vagas atualizadas" && git push; }
+          if [ -s novas.md ]; then
+            gh issue create --title "🆕 $(cat novas-titulo.txt)" --body-file novas.md
+          fi
