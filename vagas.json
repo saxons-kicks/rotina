@@ -1,73 +1,85 @@
 {
- "updatedAt": "2026-12-08T06:58:06.527Z",
+ "updatedAt": "2026-12-08T23:50:10.005Z",
  "sources": [
-  "gupy: 41",
+  "gupy: 43",
   "himalayas: 5",
   "remotive: 0",
   "jobicy: 0",
-  "inhire: 22",
+  "inhire: 21",
   "qabrasil: 0"
  ],
  "market": [
   {
    "name": "Mobile",
    "n": 21,
-   "pct": 43,
+   "pct": 41,
    "mine": true
   },
   {
    "name": "IA / LLM",
    "n": 21,
-   "pct": 43,
+   "pct": 41,
    "mine": true
   },
   {
    "name": "Selenium",
    "n": 19,
-   "pct": 39,
+   "pct": 37,
    "mine": true
   },
   {
    "name": "Playwright",
    "n": 17,
-   "pct": 35,
+   "pct": 33,
    "mine": false
   },
   {
    "name": "Postman",
    "n": 17,
-   "pct": 35,
+   "pct": 33,
    "mine": true
   },
   {
    "name": "SQL",
    "n": 17,
-   "pct": 35,
+   "pct": 33,
    "mine": true
   },
   {
    "name": "BDD/Cucumber",
    "n": 15,
-   "pct": 31,
+   "pct": 29,
    "mine": true
   },
   {
    "name": "Cypress",
    "n": 13,
-   "pct": 27,
+   "pct": 25,
    "mine": true
   },
   {
    "name": "JavaScript",
-   "n": 11,
-   "pct": 22,
+   "n": 12,
+   "pct": 24,
    "mine": true
   },
   {
    "name": "Azure DevOps",
+   "n": 12,
+   "pct": 24,
+   "mine": true
+  },
+  {
+   "name": "Python",
    "n": 11,
    "pct": 22,
-   "mine": true
+   "mine": false
+  },
+  {
+   "name": "ISTQB",
+   "n": 11,
+   "pct": 22,
+   "mine": false
   },
   {
    "name": "Appium",
@@ -76,19 +88,19 @@
    "mine": true
   },
   {
+   "name": "k6",
+   "n": 10,
+   "pct": 20,
+   "mine": false
+  },
+  {
    "name": "Java",
    "n": 10,
    "pct": 20,
    "mine": true
   },
   {
-   "name": "Python",
-   "n": 10,
-   "pct": 20,
-   "mine": false
-  },
-  {
-   "name": "ISTQB",
+   "name": "TypeScript",
    "n": 10,
    "pct": 20,
    "mine": false
@@ -100,16 +112,10 @@
    "mine": true
   },
   {
-   "name": "k6",
+   "name": "JMeter",
    "n": 9,
    "pct": 18,
-   "mine": false
-  },
-  {
-   "name": "TypeScript",
-   "n": 9,
-   "pct": 18,
-   "mine": false
+   "mine": true
   },
   {
    "name": "Inglês",
@@ -118,34 +124,28 @@
    "mine": false
   },
   {
-   "name": "JMeter",
-   "n": 8,
-   "pct": 16,
-   "mine": true
-  },
-  {
    "name": "GitHub Actions",
-   "n": 6,
-   "pct": 12,
+   "n": 7,
+   "pct": 14,
    "mine": false
   },
   {
    "name": "AWS",
-   "n": 6,
-   "pct": 12,
+   "n": 7,
+   "pct": 14,
    "mine": false
+  },
+  {
+   "name": "C#/.NET",
+   "n": 4,
+   "pct": 8,
+   "mine": true
   },
   {
    "name": "Robot Framework",
    "n": 3,
    "pct": 6,
    "mine": false
-  },
-  {
-   "name": "C#/.NET",
-   "n": 3,
-   "pct": 6,
-   "mine": true
   },
   {
    "name": "Docker",
@@ -849,6 +849,40 @@
    "notified": true
   },
   {
+   "id": "gupy-12972123",
+   "src": "Gupy",
+   "title": "Engenheiro(a) de Qualidade e Segurança de Aplicações (QA / AppSec)",
+   "company": "Aliare",
+   "url": "https://aliare.gupy.io/job/eyJqb2JJZCI6MTI5NzIxMjMsInNvdXJjZSI6Imd1cHlfcG9ydGFsIn0=?jobBoardSource=gupy_portal",
+   "location": "Remoto (Brasil)",
+   "published": "2026-12-08T21:17:43.668Z",
+   "contract": "CLT",
+   "score": 10,
+   "skills": [
+    "C#/.NET",
+    "Azure DevOps",
+    "API",
+    "JMeter",
+    "CI/CD",
+    "Financeiro/Seguros"
+   ],
+   "level": "",
+   "tech": [
+    "k6",
+    "JMeter",
+    "C#/.NET",
+    "JavaScript",
+    "TypeScript",
+    "Python",
+    "Azure DevOps",
+    "GitHub Actions",
+    "AWS",
+    "ISTQB"
+   ],
+   "firstSeen": "2026-12-08T23:50:10.005Z",
+   "notified": false
+  },
+  {
    "id": "gupy-12927210",
    "src": "Gupy",
    "title": "Analista de Automação de Testes Pleno",
@@ -1437,6 +1471,22 @@
    ],
    "firstSeen": "2026-12-07T18:08:53.779Z",
    "notified": true
+  },
+  {
+   "id": "gupy-13003421",
+   "src": "Gupy",
+   "title": "Técnico de Qualidade - QA Pleno / (Time Escrita Fiscal)",
+   "company": "Alterdata Software",
+   "url": "https://alterdata.gupy.io/job/eyJqb2JJZCI6MTMwMDM0MjEsInNvdXJjZSI6Imd1cHlfcG9ydGFsIn0=?jobBoardSource=gupy_portal",
+   "location": "Remoto (Brasil)",
+   "published": "2026-12-08T14:01:46.462Z",
+   "contract": "CLT",
+   "score": 2,
+   "skills": [],
+   "level": "Pleno",
+   "tech": [],
+   "firstSeen": "2026-12-08T23:50:10.005Z",
+   "notified": false
   },
   {
    "id": "inh-41129a54-84e3-46f7-a560-dfc3e5c505ea",
