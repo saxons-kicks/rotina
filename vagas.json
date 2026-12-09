@@ -1,8 +1,8 @@
 {
- "updatedAt": "2026-12-08T23:50:10.005Z",
+ "updatedAt": "2026-12-09T05:17:57.704Z",
  "sources": [
   "gupy: 43",
-  "himalayas: 5",
+  "himalayas: 6",
   "remotive: 0",
   "jobicy: 0",
   "inhire: 21",
@@ -880,7 +880,7 @@
     "ISTQB"
    ],
    "firstSeen": "2026-12-08T23:50:10.005Z",
-   "notified": false
+   "notified": true
   },
   {
    "id": "gupy-12927210",
@@ -966,6 +966,33 @@
     "Azure DevOps"
    ],
    "firstSeen": "2026-12-07T18:28:32.405Z",
+   "notified": true
+  },
+  {
+   "id": "him-https://himalayas.app/companies/fanatee/jobs/qa-analyst-ii",
+   "src": "Himalayas",
+   "title": "QA Analyst II",
+   "company": "Fanatee",
+   "url": "https://himalayas.app/companies/fanatee/jobs/qa-analyst-ii?utm_source=api",
+   "location": "Inclui Brasil",
+   "published": "2026-11-19T18:08:29.000Z",
+   "score": 9,
+   "skills": [
+    "C#/.NET",
+    "Azure DevOps",
+    "Mobile",
+    "IA",
+    "Financeiro/Seguros"
+   ],
+   "level": "Pleno",
+   "tech": [
+    "C#/.NET",
+    "Azure DevOps",
+    "Mobile",
+    "IA / LLM",
+    "Inglês"
+   ],
+   "firstSeen": "2026-12-07T18:08:53.779Z",
    "notified": true
   },
   {
@@ -1267,32 +1294,6 @@
    "notified": true
   },
   {
-   "id": "him-https://himalayas.app/companies/fanatee/jobs/qa-analyst-ii",
-   "src": "Himalayas",
-   "title": "QA Analyst II",
-   "company": "Fanatee",
-   "url": "https://himalayas.app/companies/fanatee/jobs/qa-analyst-ii?utm_source=api",
-   "location": "Inclui Brasil",
-   "published": "2026-11-19T18:08:29.000Z",
-   "score": 6,
-   "skills": [
-    "Azure DevOps",
-    "Mobile",
-    "IA",
-    "Financeiro/Seguros"
-   ],
-   "level": "Pleno",
-   "tech": [
-    "C#/.NET",
-    "Azure DevOps",
-    "Mobile",
-    "IA / LLM",
-    "Inglês"
-   ],
-   "firstSeen": "2026-12-07T18:08:53.779Z",
-   "notified": true
-  },
-  {
    "id": "gupy-13000167",
    "src": "Gupy",
    "title": "Analista Testes Sênior",
@@ -1486,7 +1487,7 @@
    "level": "Pleno",
    "tech": [],
    "firstSeen": "2026-12-08T23:50:10.005Z",
-   "notified": false
+   "notified": true
   },
   {
    "id": "inh-41129a54-84e3-46f7-a560-dfc3e5c505ea",
