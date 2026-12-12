@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-12-11T10:45:51.836Z",
+ "updatedAt": "2026-12-12T06:14:07.517Z",
  "sources": [
   "gupy: 45",
   "himalayas: 6",
@@ -11,20 +11,20 @@
  "market": [
   {
    "name": "IA / LLM",
-   "n": 22,
-   "pct": 41,
+   "n": 23,
+   "pct": 42,
    "mine": true
   },
   {
    "name": "Selenium",
    "n": 21,
-   "pct": 39,
+   "pct": 38,
    "mine": true
   },
   {
    "name": "Mobile",
    "n": 21,
-   "pct": 39,
+   "pct": 38,
    "mine": true
   },
   {
@@ -48,13 +48,13 @@
   {
    "name": "BDD/Cucumber",
    "n": 15,
-   "pct": 28,
+   "pct": 27,
    "mine": true
   },
   {
    "name": "Cypress",
    "n": 14,
-   "pct": 26,
+   "pct": 25,
    "mine": true
   },
   {
@@ -84,43 +84,43 @@
   {
    "name": "Appium",
    "n": 10,
-   "pct": 19,
+   "pct": 18,
    "mine": true
   },
   {
    "name": "Rest Assured",
    "n": 10,
-   "pct": 19,
+   "pct": 18,
    "mine": true
   },
   {
    "name": "k6",
    "n": 10,
-   "pct": 19,
+   "pct": 18,
    "mine": false
   },
   {
    "name": "Java",
    "n": 10,
-   "pct": 19,
+   "pct": 18,
    "mine": true
   },
   {
    "name": "TypeScript",
    "n": 10,
-   "pct": 19,
+   "pct": 18,
    "mine": false
   },
   {
    "name": "JMeter",
    "n": 9,
-   "pct": 17,
+   "pct": 16,
    "mine": true
   },
   {
    "name": "Inglês",
    "n": 9,
-   "pct": 17,
+   "pct": 16,
    "mine": false
   },
   {
@@ -150,7 +150,7 @@
   {
    "name": "Docker",
    "n": 3,
-   "pct": 6,
+   "pct": 5,
    "mine": true
   },
   {
@@ -1550,6 +1550,27 @@
    ],
    "firstSeen": "2026-12-07T18:08:53.779Z",
    "notified": true
+  },
+  {
+   "id": "inh-e3c5013c-3ce9-4e5d-a16b-192fd8ca3be8",
+   "src": "InHire",
+   "title": "QA Sênior | Remoto",
+   "company": "Brivia",
+   "url": "https://brivia.inhire.app/vagas/e3c5013c-3ce9-4e5d-a16b-192fd8ca3be8/qa-senior-remoto",
+   "location": "Remoto (Brasil)",
+   "published": "2026-12-11T22:32:15.977Z",
+   "contract": "PJ",
+   "score": 2,
+   "skills": [
+    "CI/CD",
+    "IA"
+   ],
+   "level": "Sênior",
+   "tech": [
+    "IA / LLM"
+   ],
+   "firstSeen": "2026-12-12T06:14:07.517Z",
+   "notified": false
   },
   {
    "id": "gupy-13003421",
