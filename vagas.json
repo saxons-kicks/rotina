@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-12-12T06:14:07.517Z",
+ "updatedAt": "2026-12-12T10:52:24.198Z",
  "sources": [
   "gupy: 45",
   "himalayas: 6",
@@ -1570,7 +1570,7 @@
     "IA / LLM"
    ],
    "firstSeen": "2026-12-12T06:14:07.517Z",
-   "notified": false
+   "notified": true
   },
   {
    "id": "gupy-13003421",
