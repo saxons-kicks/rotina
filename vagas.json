@@ -1,12 +1,12 @@
 {
- "updatedAt": "2026-12-14T04:02:31.145Z",
+ "updatedAt": "2026-12-14T09:19:17.785Z",
  "sources": [
   "gupy: 45",
   "himalayas: 5",
   "remotive: 0",
   "jobicy: 0",
   "inhire: 21",
-  "qabrasil: ERRO 403 https://api.github.com/repos/qa-brasil/vagas/issues?state=open&per_page=50"
+  "qabrasil: 0"
  ],
  "market": [
   {
