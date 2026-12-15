@@ -1,7 +1,7 @@
 {
- "updatedAt": "2026-12-14T09:19:17.785Z",
+ "updatedAt": "2026-12-15T10:24:37.875Z",
  "sources": [
-  "gupy: 45",
+  "gupy: 40",
   "himalayas: 5",
   "remotive: 0",
   "jobicy: 0",
@@ -784,6 +784,38 @@
    "notified": true
   },
   {
+   "id": "him-https://himalayas.app/companies/dev-pro/jobs/test-engineer-automation-career-opportunities-at-dev-pro-01",
+   "src": "Himalayas",
+   "title": "Test Engineer Automation Career Opportunities at Dev.Pro - 01",
+   "company": "Dev.Pro",
+   "url": "https://himalayas.app/companies/dev-pro/jobs/test-engineer-automation-career-opportunities-at-dev-pro-01?utm_source=api",
+   "location": "Inclui Brasil",
+   "published": "2026-11-19T18:03:19.000Z",
+   "score": 12,
+   "skills": [
+    "C#/.NET",
+    "Java",
+    "Selenium",
+    "SQL",
+    "API",
+    "Mobile",
+    "CI/CD"
+   ],
+   "level": "",
+   "tech": [
+    "Selenium",
+    "Appium",
+    "Java",
+    "C#/.NET",
+    "JavaScript",
+    "Python",
+    "Mobile",
+    "Inglês"
+   ],
+   "firstSeen": "2026-12-07T18:08:53.779Z",
+   "notified": true
+  },
+  {
    "id": "gupy-12790140",
    "src": "Gupy",
    "title": "Analista de Testes Pl (Foco em Automação & Backend)",
@@ -812,38 +844,6 @@
     "SQL",
     "BDD/Cucumber",
     "IA / LLM"
-   ],
-   "firstSeen": "2026-12-07T18:08:53.779Z",
-   "notified": true
-  },
-  {
-   "id": "him-https://himalayas.app/companies/dev-pro/jobs/test-engineer-automation-career-opportunities-at-dev-pro-01",
-   "src": "Himalayas",
-   "title": "Test Engineer Automation Career Opportunities at Dev.Pro - 01",
-   "company": "Dev.Pro",
-   "url": "https://himalayas.app/companies/dev-pro/jobs/test-engineer-automation-career-opportunities-at-dev-pro-01?utm_source=api",
-   "location": "Inclui Brasil",
-   "published": "2026-11-19T18:03:19.000Z",
-   "score": 12,
-   "skills": [
-    "C#/.NET",
-    "Java",
-    "Selenium",
-    "SQL",
-    "API",
-    "Mobile",
-    "CI/CD"
-   ],
-   "level": "",
-   "tech": [
-    "Selenium",
-    "Appium",
-    "Java",
-    "C#/.NET",
-    "JavaScript",
-    "Python",
-    "Mobile",
-    "Inglês"
    ],
    "firstSeen": "2026-12-07T18:08:53.779Z",
    "notified": true
@@ -1464,28 +1464,6 @@
    "notified": true
   },
   {
-   "id": "gupy-12732601",
-   "src": "Gupy",
-   "title": "Engenheiro Quality Assurance Sênior | TRACK&FIELD",
-   "company": "🚀 A seleção já está rolando na Track&Field! Vem com a gente?",
-   "url": "https://tfcarreira.gupy.io/job/eyJqb2JJZCI6MTI3MzI2MDEsInNvdXJjZSI6Imd1cHlfcG9ydGFsIn0=?jobBoardSource=gupy_portal",
-   "location": "Remoto (Brasil)",
-   "published": "2026-10-19T19:37:01.055Z",
-   "contract": "CLT",
-   "score": 4,
-   "skills": [
-    "API",
-    "Mobile",
-    "CI/CD"
-   ],
-   "level": "Sênior",
-   "tech": [
-    "Mobile"
-   ],
-   "firstSeen": "2026-12-07T18:08:53.779Z",
-   "notified": true
-  },
-  {
    "id": "gupy-12888508",
    "src": "Gupy",
    "title": "ANALISTA DE TESTE PL",
@@ -1503,6 +1481,28 @@
    "tech": [
     "BDD/Cucumber",
     "ISTQB"
+   ],
+   "firstSeen": "2026-12-07T18:08:53.779Z",
+   "notified": true
+  },
+  {
+   "id": "gupy-12732601",
+   "src": "Gupy",
+   "title": "Engenheiro Quality Assurance Sênior | TRACK&FIELD",
+   "company": "🚀 A seleção já está rolando na Track&Field! Vem com a gente?",
+   "url": "https://tfcarreira.gupy.io/job/eyJqb2JJZCI6MTI3MzI2MDEsInNvdXJjZSI6Imd1cHlfcG9ydGFsIn0=?jobBoardSource=gupy_portal",
+   "location": "Remoto (Brasil)",
+   "published": "2026-10-19T19:37:01.055Z",
+   "contract": "CLT",
+   "score": 4,
+   "skills": [
+    "API",
+    "Mobile",
+    "CI/CD"
+   ],
+   "level": "Sênior",
+   "tech": [
+    "Mobile"
    ],
    "firstSeen": "2026-12-07T18:08:53.779Z",
    "notified": true
