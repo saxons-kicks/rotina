@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-12-16T21:27:23.474Z",
+ "updatedAt": "2026-12-17T01:41:35.314Z",
  "sources": [
   "gupy: 44",
   "himalayas: 5",
@@ -812,7 +812,7 @@
     "Mobile"
    ],
    "firstSeen": "2026-12-16T21:27:23.474Z",
-   "notified": false
+   "notified": true
   },
   {
    "id": "him-https://himalayas.app/companies/dev-pro/jobs/test-engineer-automation-career-opportunities-at-dev-pro-01",
