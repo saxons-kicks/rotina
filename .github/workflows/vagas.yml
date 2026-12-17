@@ -23,16 +23,21 @@ jobs:
       - name: Buscar vagas
         run: node scripts/vagas.mjs
         env:
+          GH_TOKEN: ${{ github.token }}
           # Resumo por e-mail só na execução das 18h (ou quando rodar na mão)
           DIGEST: ${{ github.event.schedule == '0 21 * * *' || github.event_name == 'workflow_dispatch' }}
       - name: Salvar e avisar
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          if [ -s novas.md ]; then
+            gh issue create --title "🆕 $(cat novas-titulo.txt)" --body-file novas.md
+          fi
           git config user.name "robo-de-vagas"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add vagas.json
-          git diff --cached --quiet || { git commit -m "Vagas atualizadas" && git push; }
-          if [ -s novas.md ]; then
-            gh issue create --title "🆕 $(cat novas-titulo.txt)" --body-file novas.md
+          if ! git diff --cached --quiet; then
+            git commit -m "Vagas atualizadas"
+            git pull --rebase
+            git push
           fi

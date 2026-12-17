@@ -83,11 +83,53 @@ const dkey = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${
 const parseKey = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
 const toMin = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
 const money = v => (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-const num = v => { const n = parseFloat(String(v).replace(',', '.')); return isFinite(n) ? n : 0; };
+const num = v => {
+  if (typeof v === 'number') return Number.isFinite(v) ? v : 0;
+  let s = String(v ?? '').trim().replace(/^R\$\s*/i, '').replace(/\s+/g, '');
+  if (!s) return 0;
+  const hasDot = s.includes('.'), hasComma = s.includes(',');
+  if (hasDot && hasComma) {
+    s = s.lastIndexOf(',') > s.lastIndexOf('.') ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
+  } else if (hasComma) {
+    s = s.replace(',', '.');
+  } else if (/^-?\d{1,3}(\.\d{3})+$/.test(s)) {
+    s = s.replace(/\./g, '');
+  }
+  const n = parseFloat(s);
+  return Number.isFinite(n) ? n : 0;
+};
+const nonNeg = v => Math.max(0, num(v));
+const safeUrl = (u, allowMailto = false) => {
+  const s = String(u ?? '').trim();
+  if (!s) return '';
+  try {
+    const parsed = new URL(s);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') return parsed.href;
+    if (allowMailto && parsed.protocol === 'mailto:') return parsed.href;
+  } catch { /* inválida */ }
+  return '';
+};
+const normalizeInputUrl = u => {
+  const s = String(u ?? '').trim();
+  if (!s) return '';
+  if (/^[a-z][a-z0-9+.-]*:/i.test(s)) return safeUrl(s, true);
+  if (s.includes('@') && !s.includes('/')) return safeUrl('mailto:' + s, true);
+  return safeUrl('https://' + s, false);
+};
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const dayOfYear = d => Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 864e5);
+const dayOfYear = d => Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(d.getFullYear(), 0, 0)) / 864e5);
 const fmtDate = k => parseKey(k).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+const blockDurationMin = (start, end) => {
+  const s = toMin(start), e = toMin(end);
+  if (!Number.isFinite(s) || !Number.isFinite(e) || s === e) return 0;
+  return e > s ? e - s : (1440 - s + e);
+};
+const isBlockNow = (b, nm) => {
+  const s = toMin(b.start), e = toMin(b.end);
+  if (s === e) return false;
+  return e > s ? (nm >= s && nm < e) : (nm >= s || nm < e);
+};
 function weekStart(d = new Date()) { // segunda-feira
   const x = new Date(d); x.setHours(0, 0, 0, 0);
   x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x;
@@ -134,6 +176,9 @@ function defaultBlocks() {
   ];
 }
 
+function defaultTimer() {
+  return { targetMin: 25, running: false, startedAt: null, elapsedSec: 0 };
+}
 function defaultState() {
   return {
     v: 1,
@@ -145,7 +190,8 @@ function defaultState() {
     uber: [],          // { id, date, hours, gross, costs, km }
     study: [],         // { id, date, minutes, topic }
     roadmap: DEFAULT_ROADMAP.map((t, i) => ({ id: 'r' + i, text: t, done: false })),
-    settings: { monthlyBills: 0, jobsPerDay: 3, studyWeekMin: 450, threshold: 60, salaryCLT: 0, salaryPJ: 0, phone: '', emailTemplate: DEFAULT_EMAIL, emailV: EMAIL_VERSION },
+    settings: { monthlyBills: 0, jobsPerDay: 3, studyWeekMin: 450, threshold: 60, salaryCLT: 0, salaryPJ: 0, phone: '', emailTemplate: DEFAULT_EMAIL, emailV: EMAIL_VERSION, theme: 'system' },
+    timer: defaultTimer(),
     roadmapV: ROADMAP_VERSION,
     feedHidden: {},    // vagas do robô já tratadas { id: true }
     lastBackup: null,
@@ -153,27 +199,69 @@ function defaultState() {
 }
 
 let S;
+function normalizeState(saved) {
+  const base = defaultState();
+  if (!saved || typeof saved !== 'object') return base;
+  const st = Object.assign(base, saved);
+  st.settings = Object.assign(defaultState().settings, saved.settings && typeof saved.settings === 'object' ? saved.settings : {});
+  if (!['system', 'dark', 'light'].includes(st.settings.theme)) st.settings.theme = 'system';
+  st.timer = Object.assign(defaultTimer(), saved.timer && typeof saved.timer === 'object' ? saved.timer : {});
+  st.timer.targetMin = Math.max(0, Math.round(num(st.timer.targetMin)));
+  st.timer.elapsedSec = Math.max(0, Math.round(num(st.timer.elapsedSec)));
+  st.timer.running = Boolean(st.timer.running && Number.isFinite(st.timer.startedAt));
+  if (!st.timer.running) st.timer.startedAt = null;
+  if (!Array.isArray(st.blocks)) st.blocks = defaultBlocks();
+  st.blocks = st.blocks
+    .filter(b => b && typeof b === 'object' && typeof b.start === 'string' && typeof b.end === 'string')
+    .map(b => ({
+      ...b,
+      id: String(b.id || newId()),
+      title: String(b.title ?? ''),
+      cat: CATS[b.cat] ? b.cat : 'descanso',
+      days: [...new Set((Array.isArray(b.days) ? b.days : []).map(Number).filter(d => Number.isInteger(d) && d >= 0 && d <= 6))],
+    }));
+  if (!st.checks || typeof st.checks !== 'object' || Array.isArray(st.checks)) st.checks = {};
+  if (!st.minimal || typeof st.minimal !== 'object' || Array.isArray(st.minimal)) st.minimal = {};
+  if (!st.mood || typeof st.mood !== 'object' || Array.isArray(st.mood)) st.mood = {};
+  if (!st.feedHidden || typeof st.feedHidden !== 'object' || Array.isArray(st.feedHidden)) st.feedHidden = {};
+  if (!Array.isArray(st.jobs)) st.jobs = [];
+  if (!Array.isArray(st.uber)) st.uber = [];
+  if (!Array.isArray(st.study)) st.study = [];
+  if (!Array.isArray(st.roadmap)) st.roadmap = defaultState().roadmap;
+  if ((saved.roadmapV || 1) < ROADMAP_VERSION) { // troca a trilha antiga pela nova, mantendo itens que você criou
+    const mine = st.roadmap.filter(r => r && !/^r\d+$/.test(r.id));
+    st.roadmap = [...DEFAULT_ROADMAP.map((t, i) => ({ id: 'r' + i, text: t, done: false })), ...mine];
+    st.roadmapV = ROADMAP_VERSION;
+  }
+  if ((saved.settings?.emailV || 1) < EMAIL_VERSION) {
+    const t = st.settings.emailTemplate || '';
+    const tel = t.match(/\(\d{2}\)\s?\d{4,5}-\d{4}/);
+    if (tel && !st.settings.phone) st.settings.phone = tel[0];
+    if (/Selenium integrado aos pipelines/.test(t)) st.settings.emailTemplate = DEFAULT_EMAIL; // não foi personalizado
+    st.settings.emailV = EMAIL_VERSION;
+  }
+  return st;
+}
 function load() {
   try {
     const raw = localStorage.getItem(KEY);
     const saved = raw ? JSON.parse(raw) : null;
-    S = saved ? Object.assign(defaultState(), saved) : defaultState();
-    S.settings = Object.assign(defaultState().settings, S.settings);
-    if (saved && (saved.roadmapV || 1) < ROADMAP_VERSION) { // troca a trilha antiga pela nova, mantendo itens que você criou
-      const mine = (S.roadmap || []).filter(r => !/^r\d+$/.test(r.id));
-      S.roadmap = [...DEFAULT_ROADMAP.map((t, i) => ({ id: 'r' + i, text: t, done: false })), ...mine];
-      S.roadmapV = ROADMAP_VERSION;
-    }
-    if (saved && (saved.settings?.emailV || 1) < EMAIL_VERSION) {
-      const t = S.settings.emailTemplate || '';
-      const tel = t.match(/\(\d{2}\)\s?\d{4,5}-\d{4}/);
-      if (tel && !S.settings.phone) S.settings.phone = tel[0];
-      if (/Selenium integrado aos pipelines/.test(t)) S.settings.emailTemplate = DEFAULT_EMAIL; // não foi personalizado
-      S.settings.emailV = EMAIL_VERSION;
-    }
+    S = normalizeState(saved);
   } catch (e) { console.error(e); S = defaultState(); }
 }
-function save() { localStorage.setItem(KEY, JSON.stringify(S)); }
+let saveWarned = false;
+function save() {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(S));
+    saveWarned = false;
+  } catch (e) {
+    console.error(e);
+    if (!saveWarned && typeof alert === 'function') {
+      saveWarned = true;
+      alert('Não consegui salvar no aparelho (armazenamento cheio ou modo privado). Faça backup na aba Eu.');
+    }
+  }
+}
 
 /* ---------- regras ---------- */
 function blocksFor(k) {
@@ -203,19 +291,32 @@ const jobsOn = k => S.jobs.filter(j => j.date === k).length;
 const studyOn = k => S.study.filter(s => s.date === k).reduce((a, s) => a + num(s.minutes), 0);
 const uberOn = k => S.uber.filter(u => u.date === k).reduce((a, u) => a + num(u.gross) - num(u.costs), 0);
 const weeklyGoal = () => num(S.settings.monthlyBills) * 12 / 52;
-function lowMoodStreak() {
-  const ks = Object.keys(S.mood).filter(k => S.mood[k].score != null).sort().slice(-3);
-  return ks.length === 3 && ks.every(k => S.mood[k].score <= 1);
+function lowMoodStreak(now = new Date()) {
+  const today = dkey(now);
+  const ks = Object.keys(S.mood).filter(k => S.mood[k]?.score != null && k <= today).sort().slice(-3);
+  if (ks.length !== 3 || !ks.every(k => S.mood[k].score <= 1)) return false;
+  return daysAgo(ks[2], now) <= 2 && daysAgo(ks[0], now) <= 7;
 }
 function daysSinceBackup() {
   if (!S.lastBackup) return null;
-  return Math.floor((Date.now() - new Date(S.lastBackup)) / 864e5);
+  const t = new Date(S.lastBackup).getTime();
+  if (!Number.isFinite(t)) return null;
+  return Math.max(0, Math.floor((Date.now() - t) / 864e5));
 }
 const hasData = () => S.jobs.length || S.uber.length || S.study.length || Object.keys(S.checks).length;
 
 /* ---------- vagas do robô (GitHub Actions → vagas.json) ---------- */
 const FEED_URLS = ['https://raw.githubusercontent.com/saxons-kicks/rotina/main/vagas.json', 'vagas.json'];
-let feed = (() => { try { return JSON.parse(localStorage.getItem('rotina.feed')) || null; } catch { return null; } })();
+let feed = (() => { try { return typeof localStorage !== 'undefined' ? (JSON.parse(localStorage.getItem('rotina.feed')) || null) : null; } catch { return null; } })();
+function pruneFeedHidden(jobs) {
+  if (!Array.isArray(jobs) || !jobs.length || !S?.feedHidden) return false;
+  const active = new Set(jobs.map(j => j.id));
+  let changed = false;
+  for (const id of Object.keys(S.feedHidden)) {
+    if (!active.has(id)) { delete S.feedHidden[id]; changed = true; }
+  }
+  return changed;
+}
 async function loadFeed() {
   for (const u of FEED_URLS) {
     try {
@@ -223,22 +324,33 @@ async function loadFeed() {
       if (!r.ok) continue;
       const d = await r.json();
       if (!Array.isArray(d.jobs)) continue;
-      feed = d; localStorage.setItem('rotina.feed', JSON.stringify(d));
+      feed = d;
+      try { localStorage.setItem('rotina.feed', JSON.stringify(d)); } catch { /* ignora cota do feed */ }
+      if (pruneFeedHidden(d.jobs)) save();
       if (tab === 'vagas' || tab === 'hoje') render();
       return;
     } catch { /* offline: usa o que já está salvo */ }
   }
 }
 /* ---------- follow-up e resumo semanal ---------- */
-const daysAgo = k => Math.floor((parseKey(dkey()) - parseKey(k)) / 864e5);
+const daysAgo = (k, ref = new Date()) => {
+  const a = Date.UTC(ref.getFullYear(), ref.getMonth(), ref.getDate());
+  const [y, m, d] = k.split('-').map(Number);
+  return Math.floor((a - Date.UTC(y, m - 1, d)) / 864e5);
+};
 const staleJob = j => ['Enviado', 'Em análise'].includes(j.status) && daysAgo(j.date) >= 7;
-const followUpMail = j => `${j.link}?subject=${encodeURIComponent('Re: Candidatura - ' + j.role)}&body=${encodeURIComponent(
-  `Olá, tudo bem?\n\nNo dia ${fmtDate(j.date)} enviei meu currículo para a vaga de ${j.role} e gostaria de saber se o processo seletivo ainda está em andamento. Continuo muito interessado na oportunidade.\n\nObrigado!\n\nMateus Meneses${S.settings.phone ? '\n' + S.settings.phone : ''}`)}`;
-function weekSummary() {
-  const ws = weekStart(), sum = (a, f) => a.reduce((t, x) => t + num(x[f]), 0);
+const followUpMail = j => {
+  const base = safeUrl(j.link, true);
+  if (!base.startsWith('mailto:')) return '';
+  return `${base}?subject=${encodeURIComponent('Re: Candidatura - ' + j.role)}&body=${encodeURIComponent(
+    `Olá, tudo bem?\n\nNo dia ${fmtDate(j.date)} enviei meu currículo para a vaga de ${j.role} e gostaria de saber se o processo seletivo ainda está em andamento. Continuo muito interessado na oportunidade.\n\nObrigado!\n\nMateus Meneses${S.settings.phone ? '\n' + S.settings.phone : ''}`)}`;
+};
+function weekSummary(ref = new Date()) {
+  const ws = weekStart(ref), today = dkey(ref), sum = (a, f) => a.reduce((t, x) => t + num(x[f]), 0);
   const uber = S.uber.filter(u => inWeek(u.date, ws));
   const moods = Object.entries(S.mood).filter(([k, m]) => inWeek(k, ws) && m.score != null).map(([, m]) => m.score);
-  const days = [...Array(7)].map((_, i) => { const d = new Date(ws); d.setDate(d.getDate() + i); return dkey(d); }).filter(k => k <= dkey());
+  const days = [...Array(7)].map((_, i) => { const d = new Date(ws); d.setDate(d.getDate() + i); return dkey(d); })
+    .filter(k => k < today || (k === today && (completion(k) ?? 0) > 0));
   const comps = days.map(completion).filter(c => c !== null);
   return {
     jobs: S.jobs.filter(j => inWeek(j.date, ws)).length, jobsGoal: S.settings.jobsPerDay * 5,
@@ -251,20 +363,40 @@ function weekSummary() {
 
 /* ---------- candidatura por e-mail (posts do LinkedIn) ---------- */
 let mailDraft = null;
-function buildMail(post) {
-  const text = post.normalize('NFKC'); // converte letras "estilizadas" (𝐐𝐀) em normais
+function formatPretensao(settings) {
+  const clt = nonNeg(settings.salaryCLT), pj = nonNeg(settings.salaryPJ);
+  if (!clt && !pj) return '';
+  const fmtMoney = v => v.toLocaleString('pt-BR', { minimumFractionDigits: 2 });
+  const parts = [];
+  if (clt) parts.push(`R$ ${fmtMoney(clt)} (CLT)`);
+  if (pj) parts.push(`R$ ${fmtMoney(pj)} (PJ)`);
+  return `Pretensão salarial: ${parts.join(' ou ')}, aberto a negociação.\n`;
+}
+function cleanJobTitle(raw) {
+  return String(raw || 'QA')
+    .replace(/[*•]/g, ' ')
+    .replace(/(^|[^A-Za-zÀ-ÿ])#+/g, '$1')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 80) || 'QA';
+}
+function buildMail(post, settings = S.settings) {
+  const text = String(post || '').normalize('NFKC'); // converte letras "estilizadas" (𝐐𝐀) em normais
   const to = (text.match(/[\w.+-]+@[\w-]+(\.[\w-]+)+/) || [''])[0].replace(/\.$/, '');
   const subj = text.match(/assunto[^:\n]{0,20}[:\-–]\s*["“'«]?([^\n"”'»]+)/i);
   const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
-  const vaga = (lines[0] || 'QA').replace(/[#*•]/g, '').trim().slice(0, 80);
+  const vaga = cleanJobTitle(lines[0]);
   const askSalary = /pretens[ãa]o|sal[áa]rio|remunera/i.test(text);
-  const s = S.settings;
-  const fmtMoney = v => num(v).toLocaleString('pt-BR', { minimumFractionDigits: 2 });
-  const pretensao = askSalary && num(s.salaryCLT) ? `Pretensão salarial: R$ ${fmtMoney(s.salaryCLT)} (CLT) ou R$ ${fmtMoney(s.salaryPJ)} (PJ), aberto a negociação.\n` : '';
+  const pretensao = askSalary ? formatPretensao(settings) : '';
   const local = to.split('@')[0].split(/[._-]/)[0];
   const saudacao = /^[a-zà-ú]{3,}$/i.test(local) && !/^(rh|vagas?|jobs?|talent|recruit|curriculo|cv|contato|people|selecao)/i.test(local)
     ? ', ' + local[0].toUpperCase() + local.slice(1).toLowerCase() : '';
-  const body = (s.emailTemplate || DEFAULT_EMAIL).replace('{saudacao}', saudacao).replace('{vaga}', vaga).replace('{pretensao}', pretensao).replace('{telefone}', s.phone ? '\n' + s.phone : '');
+  const tel = settings.phone ? '\n' + settings.phone : '';
+  const body = (settings.emailTemplate || DEFAULT_EMAIL)
+    .replaceAll('{saudacao}', () => saudacao)
+    .replaceAll('{vaga}', () => vaga)
+    .replaceAll('{pretensao}', () => pretensao)
+    .replaceAll('{telefone}', () => tel);
   const company = (to.split('@')[1] || '').split('.')[0];
   return { post, to, subject: subj ? subj[1].trim() : `Candidatura - ${vaga}`, body, vaga, company };
 }
@@ -273,10 +405,209 @@ const feedOpen = () => (feed?.jobs || []).filter(j => !S.feedHidden[j.id])
   .sort((a, b) => (b.score ?? 0) - (a.score ?? 0) || String(b.firstSeen).localeCompare(String(a.firstSeen)));
 const FIT = s => (s >= 10 ? ['Alta', 'var(--ok)'] : s >= 6 ? ['Média', 'var(--warn)'] : ['Baixa', 'var(--muted)']);
 
+/* ---------- analytics, filtros, timer e CSV (funções puras) ---------- */
+function filterFeedJobs(jobs, feedHidden = {}, { query = '', fit = 'all', src = 'all' } = {}) {
+  const q = String(query || '').trim().toLowerCase();
+  return (jobs || []).filter(j => {
+    if (feedHidden[j.id]) return false;
+    if (src !== 'all' && j.src !== src) return false;
+    if (fit !== 'all') {
+      const f = (j.score ?? 0) >= 10 ? 'alta' : (j.score ?? 0) >= 6 ? 'media' : 'baixa';
+      if (f !== fit) return false;
+    }
+    if (q) {
+      const hay = `${j.title || ''} ${j.company || ''} ${j.location || ''} ${j.src || ''} ${(j.skills || []).join(' ')} ${j.level || ''}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  }).sort((a, b) => (b.score ?? 0) - (a.score ?? 0) || String(b.firstSeen).localeCompare(String(a.firstSeen)));
+}
+
+function filterMyJobs(jobs, { query = '', status = 'all' } = {}, refDate = new Date()) {
+  const q = String(query || '').trim().toLowerCase();
+  const isStale = j => ['Enviado', 'Em análise'].includes(j.status) && daysAgo(j.date, refDate) >= 7;
+  return [...(jobs || [])].filter(j => {
+    if (status === 'processo' && !['Entrevista', 'Teste técnico', 'Proposta'].includes(j.status)) return false;
+    else if (status === 'stale' && !isStale(j)) return false;
+    else if (!['all', 'processo', 'stale'].includes(status) && j.status !== status) return false;
+    if (q) {
+      const hay = `${j.company || ''} ${j.role || ''} ${j.notes || ''} ${j.status || ''}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  }).sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+}
+
+function timerElapsedSec(timer, nowMs = Date.now()) {
+  if (!timer) return 0;
+  const base = Math.max(0, Number(timer.elapsedSec) || 0);
+  if (!timer.running || !Number.isFinite(timer.startedAt)) return Math.floor(base);
+  return Math.max(0, Math.floor(base + Math.max(0, (nowMs - timer.startedAt) / 1000)));
+}
+function timerDisplaySec(timer, nowMs = Date.now()) {
+  const elapsed = timerElapsedSec(timer, nowMs);
+  const target = (Number(timer?.targetMin) || 0) * 60;
+  return target > 0 ? Math.max(0, target - elapsed) : elapsed;
+}
+function formatTimer(sec) {
+  const s = Math.max(0, Math.floor(sec));
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
+  return h > 0 ? `${pad(h)}:${pad(m)}:${pad(r)}` : `${pad(m)}:${pad(r)}`;
+}
+
+function roadmapByTrack(roadmap = []) {
+  const map = new Map();
+  for (const r of roadmap) {
+    const m = String(r.text || '').match(/^\[([^\]]+)\]/);
+    const rawTag = m ? m[1].trim() : 'Outros';
+    const tag = /^PROJETO/i.test(rawTag) ? 'Projetos' : rawTag;
+    const cur = map.get(tag) || { tag, done: 0, total: 0 };
+    cur.total++;
+    if (r.done) cur.done++;
+    map.set(tag, cur);
+  }
+  return [...map.values()].map(x => ({ ...x, pct: Math.round(x.done / Math.max(1, x.total) * 100) }));
+}
+
+function uberLast7Days(records = [], refDate = new Date()) {
+  const out = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(refDate);
+    d.setDate(d.getDate() - i);
+    const key = dkey(d);
+    const dayRecs = records.filter(u => u.date === key);
+    const gross = dayRecs.reduce((a, u) => a + num(u.gross), 0);
+    const costs = dayRecs.reduce((a, u) => a + num(u.costs), 0);
+    out.push({ key, label: DAYS[d.getDay()], gross, costs, net: gross - costs });
+  }
+  return out;
+}
+
+function renderUberChartSVG(days, dailyGoal = 0) {
+  const maxVal = Math.max(dailyGoal || 0, ...days.map(d => Math.abs(d.net)), 50);
+  const W = 320, H = 128, top = 16, bottom = 22, chartH = H - top - bottom;
+  const colW = W / days.length;
+  const goalY = dailyGoal > 0 ? (top + chartH - (Math.min(dailyGoal, maxVal) / maxVal) * chartH) : null;
+  const bars = days.map((d, i) => {
+    const x = Math.round(i * colW + 8);
+    const bw = Math.round(colW - 16);
+    const h = Math.max(d.net !== 0 ? 3 : 0, Math.round((Math.abs(d.net) / maxVal) * chartH));
+    const y = top + chartH - h;
+    const fill = d.net < 0 ? 'var(--bad)' : (dailyGoal > 0 && d.net >= dailyGoal ? 'var(--ok)' : 'var(--accent)');
+    const valTxt = d.net !== 0 ? Math.round(d.net) : '';
+    return `<g>
+      <rect x="${x}" y="${y}" width="${bw}" height="${h}" rx="4" fill="${fill}"><title>${d.key}: ${money(d.net)}</title></rect>
+      ${valTxt !== '' ? `<text x="${x + bw / 2}" y="${Math.max(11, y - 4)}" text-anchor="middle" font-size="9" fill="var(--muted)">${valTxt}</text>` : ''}
+      <text x="${x + bw / 2}" y="${H - 6}" text-anchor="middle" font-size="10" fill="var(--muted)">${d.label}</text>
+    </g>`;
+  }).join('');
+  return `<svg class="chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Ganho líquido do Uber nos últimos 7 dias">
+    <line x1="4" y1="${top + chartH}" x2="${W - 4}" y2="${top + chartH}" stroke="var(--border)" stroke-width="1"/>
+    ${goalY !== null ? `<line x1="4" y1="${goalY.toFixed(1)}" x2="${W - 4}" y2="${goalY.toFixed(1)}" stroke="var(--warn)" stroke-dasharray="4 3" stroke-width="1"/>` : ''}
+    ${bars}
+  </svg>`;
+}
+
+function consistencyLast14(refDate = new Date()) {
+  const th = S.settings.threshold / 100;
+  const today = dkey(refDate);
+  const out = [];
+  for (let i = 13; i >= 0; i--) {
+    const d = new Date(refDate);
+    d.setDate(d.getDate() - i);
+    const key = dkey(d);
+    const c = completion(key);
+    const pct = c === null ? null : Math.round(c * 100);
+    const status = c === null ? 'off' : c >= th ? 'done' : c > 0 ? 'partial' : 'empty';
+    out.push({ key, label: fmtDate(key), pct, status, today: key === today, minimal: Boolean(S.minimal[key]) });
+  }
+  return out;
+}
+
+function csvCell(val) {
+  if (val === null || val === undefined) return '';
+  if (typeof val === 'number') return Number.isFinite(val) ? String(val).replace('.', ',') : '';
+  let s = String(val);
+  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; // proteção contra formula injection em Excel/Sheets
+  if (/[;"\r\n]/.test(s)) return `"${s.replaceAll('"', '""')}"`;
+  return s;
+}
+function toCSV(headers, rows) {
+  const lines = [headers.map(csvCell).join(';'), ...rows.map(r => r.map(csvCell).join(';'))];
+  return '\uFEFF' + lines.join('\r\n');
+}
+
+function summarizeBackup(data) {
+  const n = k => Array.isArray(data?.[k]) ? data[k].length : 0;
+  const checks = data?.checks && typeof data.checks === 'object' ? Object.keys(data.checks).length : 0;
+  return `${n('blocks')} blocos, ${checks} dias marcados, ${n('jobs')} candidaturas, ${n('uber')} registros de Uber e ${n('study')} sessões de estudo`;
+}
+
 /* ---------- views ---------- */
+const MOOD_LABELS = ['Muito mal', 'Mal', 'Neutro', 'Bem', 'Muito bem'];
 let tab = 'hoje';
 let rotinaDay = new Date().getDay();
 let editing = null; // id do bloco em edição, 'new' ou null
+let editingJob = null;
+let editingUber = null;
+let editingStudy = null;
+let studyDraftMin = '';
+let feedQuery = '';
+let feedFit = 'all';
+let feedSrc = 'all';
+let showAllFeed = false;
+let jobsQuery = '';
+let jobsStatus = 'all';
+let showAllUber = false;
+let showAllStudy = false;
+let updateReady = false;
+
+function renderFeedListHtml() {
+  const filtered = filterFeedJobs(feed?.jobs || [], S.feedHidden, { query: feedQuery, fit: feedFit, src: feedSrc });
+  const visible = showAllFeed ? filtered : filtered.slice(0, 25);
+  if (!filtered.length) {
+    return '<p class="muted">Nenhuma vaga corresponde aos filtros agora.</p>';
+  }
+  return visible.map(j => {
+    const href = safeUrl(j.url, false);
+    return `
+    <div class="item">
+      <div>${href ? `<a href="${esc(href)}" target="_blank" rel="noopener"><b>${esc(j.title)}</b></a>` : `<b>${esc(j.title)}</b>`}</div>
+      <div class="muted small">${esc(j.company || '')}${j.company ? ' · ' : ''}${esc(j.location)}${j.contract ? ' · ' + esc(j.contract) : ''} · <span class="tag">${esc(j.src)}</span></div>
+      ${j.score != null ? `<div class="small" style="margin-top:3px"><b style="color:${FIT(j.score)[1]}">● ${FIT(j.score)[0]} compatibilidade</b>${j.level ? ` · ${esc(j.level)}` : ''}${j.skills?.length ? `<span class="muted"> · ${esc(j.skills.join(', '))}</span>` : ''}</div>` : ''}
+      <div class="row" style="margin-top:6px">
+        <button class="btn sm" data-action="feedapply" data-id="${esc(j.id)}">✓ Me candidatei</button>
+        ${j.applyEmail ? `<button class="btn sm" data-action="feedmail" data-id="${esc(j.id)}">📧 Montar e-mail</button>` : ''}
+        <button class="btn sm ghost" data-action="feedhide" data-id="${esc(j.id)}">Ignorar</button>
+      </div>
+    </div>`;
+  }).join('') + (filtered.length > 25 ? `<button class="btn ghost full" style="margin-top:8px" data-action="togglefeed">${showAllFeed ? 'Mostrar apenas 25' : `Ver todas (${filtered.length})`}</button>` : '');
+}
+
+function renderMyJobsListHtml() {
+  const jobs = filterMyJobs(S.jobs, { query: jobsQuery, status: jobsStatus });
+  if (!jobs.length) {
+    return S.jobs.length
+      ? '<p class="muted">Nenhuma candidatura corresponde ao filtro.</p>'
+      : '<p class="muted">Nenhuma ainda. A primeira é a mais difícil.</p>';
+  }
+  return jobs.map(j => {
+    const href = safeUrl(j.link, true);
+    const fup = staleJob(j) ? followUpMail(j) : '';
+    return `
+    <div class="item">
+      <div class="row between"><b>${esc(j.company)}</b><span class="muted small">${fmtDate(j.date)}</span></div>
+      <div class="muted">${esc(j.role)} ${href ? `· <a href="${esc(href)}" target="_blank" rel="noopener">abrir</a>` : ''}</div>
+      ${j.notes ? `<div class="muted small">${esc(j.notes)}</div>` : ''}
+      ${staleJob(j) ? `<div class="small" style="color:var(--warn)">⏰ Sem resposta há ${daysAgo(j.date)} dias.${fup ? ` <a href="${esc(fup)}">Mandar follow-up</a> ·` : ''} <a href="#" data-action="noanswer" data-id="${esc(j.id)}">marcar "Sem resposta"</a></div>` : ''}
+      <div class="row" style="margin-top:6px">
+        <select data-change="jobstatus" data-id="${esc(j.id)}" aria-label="Status de ${esc(j.company)}" style="width:auto">${JOB_STATUS.map(s => `<option ${s === j.status ? 'selected' : ''}>${s}</option>`).join('')}</select>
+        <button class="icon" data-action="editjob" data-id="${esc(j.id)}" title="Editar candidatura" aria-label="Editar candidatura">✏️</button>
+        <button class="icon" data-action="deljob" data-id="${esc(j.id)}" title="Excluir candidatura" aria-label="Excluir candidatura">🗑️</button>
+      </div>
+    </div>`;
+  }).join('');
+}
 
 const views = {
   hoje() {
@@ -286,13 +617,18 @@ const views = {
     const jt = jobsOn(k), goal = S.settings.jobsPerDay;
     const bk = daysSinceBackup();
     return `
+    ${updateReady ? `
+    <div class="card alert row between">
+      <span class="muted">✨ Nova versão do Rotina disponível.</span>
+      <button class="btn primary" data-action="reloadapp">Atualizar</button>
+    </div>` : ''}
     <div class="card">
       <div class="muted">${now.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}</div>
       <p class="quote">“${esc(PHRASES[doy % PHRASES.length])}”</p>
       <div class="muted">📖 Leitura de hoje: <b>${READINGS[doy % READINGS.length]}</b></div>
     </div>
 
-    ${now.getDay() === 0 ? (() => { const w = weekSummary(); return `
+    ${now.getDay() === 0 ? (() => { const w = weekSummary(now); return `
     <div class="card help">
       <h2>📋 Revisão da semana</h2>
       <div class="grid2">
@@ -305,15 +641,15 @@ const views = {
     </div>`; })() : ''}
 
     ${S.jobs.filter(staleJob).length ? `
-    <div class="card row between" data-tab="vagas" style="cursor:pointer">
+    <div class="card row between" data-tab="vagas" role="button" tabindex="0" style="cursor:pointer">
       <span>⏰ <b>${S.jobs.filter(staleJob).length}</b> candidatura(s) sem resposta há 7+ dias</span><span class="muted">ver ›</span>
     </div>` : ''}
 
-    ${lowMoodStreak() ? `
+    ${lowMoodStreak(now) ? `
     <div class="card help">
       <h2>💜 Você não precisa carregar isso sozinho</h2>
       <p class="muted">Seus últimos dias foram pesados. Conversar ajuda, de verdade.</p>
-      <div class="row"><a class="btn primary" href="tel:188" style="text-decoration:none;padding:9px 14px;border-radius:10px;background:var(--accent);color:#04121d;font-weight:600">Ligar CVV 188</a>
+      <div class="row"><a class="btn primary" href="tel:188" style="text-decoration:none;padding:9px 14px;border-radius:10px;background:var(--accent);color:var(--accent-fg);font-weight:600">Ligar CVV 188</a>
       <a href="https://cvv.org.br" target="_blank" rel="noopener">cvv.org.br (chat)</a></div>
       <p class="muted small">Gratuito, 24h, sigiloso. Fale também com sua esposa, seu pastor ou um amigo hoje.</p>
     </div>` : ''}
@@ -330,6 +666,10 @@ const views = {
         <div style="text-align:right"><div class="ring">🔥 ${streak()}</div><div class="muted small">dias seguidos (≥${S.settings.threshold}%)</div></div>
       </div>
       <div class="bar" style="margin-top:10px"><i style="width:${comp * 100}%"></i></div>
+      <div class="heatmap" aria-label="Consistência dos últimos 14 dias">
+        ${consistencyLast14(now).map(d => `<span class="heat-cell ${d.status} ${d.today ? 'today' : ''}" title="${d.label}: ${d.pct === null ? 'sem blocos' : d.pct + '%'}${d.minimal ? ' (dia difícil)' : ''}"></span>`).join('')}
+      </div>
+      <div class="muted small" style="margin-top:4px">Últimos 14 dias · verde = meta batida</div>
       <div class="grid3" style="margin-top:12px">
         <div class="stat"><b>${jt}/${goal}</b><small>candidaturas</small></div>
         <div class="stat"><b>${money(uberOn(k)).replace(',00', '')}</b><small>Uber líquido</small></div>
@@ -338,13 +678,13 @@ const views = {
     </div>
 
     ${feedOpen().length ? `
-    <div class="card row between" data-tab="vagas" style="cursor:pointer">
+    <div class="card row between" data-tab="vagas" role="button" tabindex="0" style="cursor:pointer">
       <span>🤖 <b>${feedOpen().length}</b> vaga(s) de QA esperando você</span><span class="muted">ver ›</span>
     </div>` : ''}
 
     <div class="card">
       <h2>Como você está hoje?</h2>
-      <div class="moods">${MOODS.map((m, i) => `<button data-action="mood" data-v="${i}" class="${mood.score === i ? 'on' : ''}">${m}</button>`).join('')}</div>
+      <div class="moods">${MOODS.map((m, i) => `<button type="button" data-action="mood" data-v="${i}" class="${mood.score === i ? 'on' : ''}" aria-label="Humor: ${MOOD_LABELS[i]}" aria-pressed="${mood.score === i}">${m}</button>`).join('')}</div>
     </div>
 
     <div class="card">
@@ -355,11 +695,11 @@ const views = {
       ${S.minimal[k] ? `<p class="muted small">Hoje vale o mínimo: Deus, trabalho e família. E mande <b>pelo menos 1</b> currículo se conseguir. Tudo bem.</p>` : ''}
       ${l.length ? l.map(b => {
         const cat = CATS[b.cat] || CATS.descanso;
-        const isNow = nm >= toMin(b.start) && nm < toMin(b.end);
-        return `<div class="block ${c[b.id] ? 'done' : ''} ${isNow ? 'now' : ''}" style="--c:${cat.c}" data-action="check" data-id="${b.id}">
+        const isNow = isBlockNow(b, nm);
+        return `<div class="block ${c[b.id] ? 'done' : ''} ${isNow ? 'now' : ''}" style="--c:${cat.c}" data-action="check" data-id="${esc(b.id)}" role="button" tabindex="0" aria-pressed="${Boolean(c[b.id])}">
           <span class="time">${b.start}–${b.end}</span>
           <span class="t">${cat.i} ${esc(b.title)}</span>
-          <span class="chk">${c[b.id] ? '✓' : ''}</span></div>`;
+          <span class="chk" aria-hidden="true">${c[b.id] ? '✓' : ''}</span></div>`;
       }).join('') : '<p class="muted">Nenhum bloco para hoje. Ajuste na aba Rotina.</p>'}
     </div>`;
   },
@@ -369,9 +709,12 @@ const views = {
     const e = editing === 'new' ? { id: 'new', start: '08:00', end: '09:00', cat: 'estudo', title: '', days: [rotinaDay] }
       : S.blocks.find(b => b.id === editing);
     const hours = {};
-    l.forEach(b => { hours[b.cat] = (hours[b.cat] || 0) + (toMin(b.end) - toMin(b.start)) / 60; });
+    l.forEach(b => {
+      const catKey = CATS[b.cat] ? b.cat : 'descanso';
+      hours[catKey] = (hours[catKey] || 0) + blockDurationMin(b.start, b.end) / 60;
+    });
     return `
-    <div class="chips">${DAYS.map((d, i) => `<button class="chip ${i === rotinaDay ? 'on' : ''}" data-action="rday" data-v="${i}">${d}</button>`).join('')}</div>
+    <div class="chips">${DAYS.map((d, i) => `<button type="button" class="chip ${i === rotinaDay ? 'on' : ''}" data-action="rday" data-v="${i}" aria-pressed="${i === rotinaDay}">${d}</button>`).join('')}</div>
     ${e ? `
     <form class="card" data-form="block">
       <h2>${editing === 'new' ? 'Novo bloco' : 'Editar bloco'}</h2>
@@ -381,12 +724,12 @@ const views = {
         <label>Fim<input type="time" name="end" required value="${e.end}"></label>
         <label>Tipo<select name="cat">${Object.entries(CATS).map(([k, v]) => `<option value="${k}" ${k === e.cat ? 'selected' : ''}>${v.i} ${v.n}</option>`).join('')}</select></label>
       </div>
-      <div class="muted small" style="margin-bottom:4px">Dias da semana</div>
-      <div class="chips">${DAYS.map((d, i) => `<label class="chip ${e.days.includes(i) ? 'on' : ''}" style="margin:0"><input type="checkbox" name="days" value="${i}" ${e.days.includes(i) ? 'checked' : ''} class="hidden" onchange="this.parentNode.classList.toggle('on',this.checked)">${d}</label>`).join('')}</div>
+      <div class="muted small" style="margin-bottom:4px">Dias da semana (blocos que passam da meia-noite também são aceitos)</div>
+      <div class="chips">${DAYS.map((d, i) => `<label class="chip ${e.days.includes(i) ? 'on' : ''}" style="margin:0"><input type="checkbox" name="days" value="${i}" data-change="daychip" ${e.days.includes(i) ? 'checked' : ''} class="sr-only">${d}</label>`).join('')}</div>
       <div class="row">
         <button class="btn primary" type="submit">Salvar</button>
         <button class="btn ghost" type="button" data-action="cancel">Cancelar</button>
-        ${editing !== 'new' ? `<button class="btn danger" type="button" data-action="delblock" data-id="${e.id}" style="margin-left:auto">Excluir</button>` : ''}
+        ${editing !== 'new' ? `<button class="btn danger" type="button" data-action="delblock" data-id="${esc(e.id)}" style="margin-left:auto">Excluir</button>` : ''}
       </div>
     </form>` : ''}
     <div class="card">
@@ -395,17 +738,17 @@ const views = {
         <button class="btn primary" data-action="newblock">+ Bloco</button>
       </div>
       ${l.map(b => { const cat = CATS[b.cat] || CATS.descanso; return `
-        <div class="block" style="--c:${cat.c}" data-action="edit" data-id="${b.id}">
-          <span class="time">${b.start}–${b.end}</span><span class="t">${cat.i} ${esc(b.title)}</span><span class="muted">✏️</span>
+        <div class="block" style="--c:${cat.c}" data-action="edit" data-id="${esc(b.id)}" role="button" tabindex="0">
+          <span class="time">${b.start}–${b.end}</span><span class="t">${cat.i} ${esc(b.title)}</span><span class="muted" aria-hidden="true">✏️</span>
         </div>`; }).join('') || '<p class="muted">Dia livre.</p>'}
       <h3>Horas neste dia</h3>
-      <div class="muted small">${Object.entries(hours).map(([k, h]) => `${CATS[k].i} ${CATS[k].n}: ${h.toFixed(1).replace('.0', '')}h`).join(' · ') || '—'}</div>
+      <div class="muted small">${Object.entries(hours).map(([k, h]) => { const cat = CATS[k] || CATS.descanso; return `${cat.i} ${cat.n}: ${h.toFixed(1).replace('.0', '')}h`; }).join(' · ') || '—'}</div>
     </div>
     <div class="card">
       <h2>🔔 Lembretes no celular</h2>
       <p class="muted">Exporte a rotina para o Google Agenda. Assim o celular avisa o horário de cada bloco, mesmo com o app fechado.</p>
       <button class="btn full" data-action="ics">Exportar rotina (.ics)</button>
-      <p class="muted small">No computador: calendar.google.com → Configurações → Importar. Crie antes uma agenda “Rotina” e defina a notificação padrão (ex.: 5 min antes). Se mudar a rotina, apague a agenda e importe de novo.</p>
+      <p class="muted small">No computador: calendar.google.com → Configurações → Importar. Crie antes uma agenda “Rotina” e defina a notificação padrão (ex.: 5 min antes). Se mudar a rotina, basta importar de novo.</p>
     </div>
     <button class="btn ghost full" data-action="resetroutine">Restaurar rotina sugerida</button>`;
   },
@@ -414,14 +757,16 @@ const views = {
     const k = dkey(), ws = weekStart();
     const week = S.jobs.filter(j => inWeek(j.date, ws)).length;
     const active = S.jobs.filter(j => ['Entrevista', 'Teste técnico', 'Proposta'].includes(j.status)).length;
-    const jobs = [...S.jobs].sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+    const sources = [...new Set((feed?.jobs || []).map(j => j.src).filter(Boolean))].sort();
+    const hiddenCount = Object.keys(S.feedHidden || {}).length;
+    const ej = editingJob ? S.jobs.find(j => j.id === editingJob) : null;
     return `
     <div class="grid3">
       <div class="stat"><b>${jobsOn(k)}/${S.settings.jobsPerDay}</b><small>hoje</small></div>
       <div class="stat"><b>${week}</b><small>nesta semana</small></div>
       <div class="stat"><b>${active}</b><small>em processo</small></div>
     </div>
-    <div class="card" style="margin-top:12px">
+    <div class="card" id="mail-card" style="margin-top:12px">
       <h2>📧 Vaga que pede currículo por e-mail</h2>
       <p class="muted small">Viu um post no LinkedIn com "envie o CV para…"? Cole o texto aqui. O app acha o e-mail, o assunto e a vaga, e monta a mensagem com a sua pretensão.</p>
       <form data-form="mailparse"><textarea name="post" placeholder="Cole aqui o texto da vaga" style="min-height:90px">${esc(mailDraft?.post || '')}</textarea>
@@ -440,47 +785,63 @@ const views = {
     </div>
     <div class="card">
       <div class="row between"><h2 style="margin:0">🤖 Vagas encontradas (${feedOpen().length})</h2>
-        <button class="icon" data-action="feedreload" title="Atualizar">🔄</button></div>
+        <div class="row">
+          ${hiddenCount ? `<button class="btn sm ghost" data-action="feedrestore" title="Restaurar vagas ignoradas">Restaurar (${hiddenCount})</button>` : ''}
+          <button class="icon" data-action="feedreload" title="Atualizar vagas" aria-label="Atualizar vagas">🔄</button>
+        </div>
+      </div>
       <p class="muted small">Vagas remotas de QA buscadas automaticamente, ordenadas pela compatibilidade com o seu perfil. Resumo por e-mail todo dia às 18h.
         ${feed?.updatedAt ? `Atualizado em ${new Date(feed.updatedAt).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}.` : 'Ainda não carregou (precisa de internet).'}</p>
-      ${feedOpen().slice(0, 40).map(j => `
-        <div class="item">
-          <div><a href="${esc(j.url)}" target="_blank" rel="noopener"><b>${esc(j.title)}</b></a></div>
-          <div class="muted small">${esc(j.company || '')}${j.company ? ' · ' : ''}${esc(j.location)}${j.contract ? ' · ' + esc(j.contract) : ''} · <span class="tag">${esc(j.src)}</span></div>
-          ${j.score != null ? `<div class="small" style="margin-top:3px"><b style="color:${FIT(j.score)[1]}">● ${FIT(j.score)[0]} compatibilidade</b>${j.level ? ` · ${esc(j.level)}` : ''}${j.skills?.length ? `<span class="muted"> · ${esc(j.skills.join(', '))}</span>` : ''}</div>` : ''}
-          <div class="row" style="margin-top:6px">
-            <button class="btn" data-action="feedapply" data-id="${esc(j.id)}">✓ Me candidatei</button>
-            <button class="btn ghost" data-action="feedhide" data-id="${esc(j.id)}">Ignorar</button>
-          </div>
-        </div>`).join('') || '<p class="muted">Nenhuma vaga nova agora. O robô busca de novo mais tarde.</p>'}
+      <div class="grid2" style="margin-bottom:8px">
+        <input type="search" data-filter="feedQuery" aria-label="Buscar vagas encontradas" placeholder="Buscar título, empresa, skill..." value="${esc(feedQuery)}">
+        <div class="grid2">
+          <select data-change="feedFit" aria-label="Filtrar por compatibilidade">
+            <option value="all" ${feedFit === 'all' ? 'selected' : ''}>Todas notas</option>
+            <option value="alta" ${feedFit === 'alta' ? 'selected' : ''}>Alta</option>
+            <option value="media" ${feedFit === 'media' ? 'selected' : ''}>Média</option>
+            <option value="baixa" ${feedFit === 'baixa' ? 'selected' : ''}>Baixa</option>
+          </select>
+          <select data-change="feedSrc" aria-label="Filtrar por fonte">
+            <option value="all" ${feedSrc === 'all' ? 'selected' : ''}>Todas fontes</option>
+            ${sources.map(s => `<option value="${esc(s)}" ${feedSrc === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}
+          </select>
+        </div>
+      </div>
+      <div id="feed-list">${renderFeedListHtml()}</div>
     </div>
     <form class="card" data-form="job">
-      <h2>Nova candidatura</h2>
-      <div class="grid2">
-        <label>Empresa<input name="company" required></label>
-        <label>Vaga<input name="role" required placeholder="QA Analyst, SDET..."></label>
+      <div class="row between" style="margin-bottom:8px">
+        <h2 style="margin:0">${ej ? 'Editar candidatura' : 'Nova candidatura'}</h2>
+        ${ej ? `<button class="btn sm ghost" type="button" data-action="canceljob">Cancelar</button>` : ''}
       </div>
-      <label>Link<input name="link" type="url" placeholder="https://"></label>
       <div class="grid2">
-        <label>Data<input name="date" type="date" value="${k}" required></label>
-        <label>Status<select name="status">${JOB_STATUS.map(s => `<option>${s}</option>`).join('')}</select></label>
+        <label>Empresa<input name="company" required value="${esc(ej?.company || '')}"></label>
+        <label>Vaga<input name="role" required placeholder="QA Analyst, SDET..." value="${esc(ej?.role || '')}"></label>
       </div>
-      <label>Anotações<input name="notes" placeholder="Recrutador, salário, próximos passos..."></label>
-      <button class="btn primary full" type="submit">Adicionar</button>
+      <label>Link<input name="link" type="text" inputmode="url" placeholder="https:// ou mailto:" value="${esc(ej?.link || '')}"></label>
+      <div class="grid2">
+        <label>Data<input name="date" type="date" value="${esc(ej?.date || k)}" required></label>
+        <label>Status<select name="status">${JOB_STATUS.map(s => `<option ${s === ej?.status ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
+      </div>
+      <label>Anotações<input name="notes" placeholder="Recrutador, salário, próximos passos..." value="${esc(ej?.notes || '')}"></label>
+      <button class="btn primary full" type="submit">${ej ? 'Salvar alterações' : 'Adicionar'}</button>
     </form>
     <div class="card">
-      <h2>Minhas candidaturas (${S.jobs.length})</h2>
-      ${jobs.map(j => `
-        <div class="item">
-          <div class="row between"><b>${esc(j.company)}</b><span class="muted small">${fmtDate(j.date)}</span></div>
-          <div class="muted">${esc(j.role)} ${j.link ? `· <a href="${esc(j.link)}" target="_blank" rel="noopener">abrir</a>` : ''}</div>
-          ${j.notes ? `<div class="muted small">${esc(j.notes)}</div>` : ''}
-          ${staleJob(j) ? `<div class="small" style="color:var(--warn)">⏰ Sem resposta há ${daysAgo(j.date)} dias.${j.link?.startsWith('mailto:') ? ` <a href="${esc(followUpMail(j))}">Mandar follow-up</a> ·` : ''} <a href="#" data-action="noanswer" data-id="${j.id}">marcar "Sem resposta"</a></div>` : ''}
-          <div class="row" style="margin-top:6px">
-            <select data-change="jobstatus" data-id="${j.id}" style="width:auto">${JOB_STATUS.map(s => `<option ${s === j.status ? 'selected' : ''}>${s}</option>`).join('')}</select>
-            <button class="icon" data-action="deljob" data-id="${j.id}" title="Excluir">🗑️</button>
-          </div>
-        </div>`).join('') || '<p class="muted">Nenhuma ainda. A primeira é a mais difícil.</p>'}
+      <div class="row between" style="margin-bottom:8px">
+        <h2 style="margin:0">Minhas candidaturas (${S.jobs.length})</h2>
+        ${S.jobs.length ? `<button class="btn sm" data-action="csvjobs">Exportar CSV</button>` : ''}
+      </div>
+      ${S.jobs.length ? `
+      <div class="grid2" style="margin-bottom:8px">
+        <input type="search" data-filter="jobsQuery" aria-label="Buscar minhas candidaturas" placeholder="Filtrar empresa, vaga, nota..." value="${esc(jobsQuery)}">
+        <select data-change="jobsStatus" aria-label="Filtrar candidaturas por status">
+          <option value="all" ${jobsStatus === 'all' ? 'selected' : ''}>Todos os status</option>
+          <option value="processo" ${jobsStatus === 'processo' ? 'selected' : ''}>Em processo</option>
+          <option value="stale" ${jobsStatus === 'stale' ? 'selected' : ''}>Sem resposta (7+ dias)</option>
+          ${JOB_STATUS.map(s => `<option value="${esc(s)}" ${jobsStatus === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}
+        </select>
+      </div>` : ''}
+      <div id="jobs-list">${renderMyJobsListHtml()}</div>
     </div>
     <div class="card">
       <h2>Onde procurar</h2>
@@ -494,9 +855,12 @@ const views = {
     const sum = (arr, f) => arr.reduce((a, u) => a + num(u[f]), 0);
     const wGross = sum(wk, 'gross'), wCost = sum(wk, 'costs'), wNet = wGross - wCost, wH = sum(wk, 'hours'), wKm = sum(wk, 'km');
     const mo = S.uber.filter(u => inMonth(u.date));
-    const mNet = sum(mo, 'gross') - sum(mo, 'costs');
-    const goal = weeklyGoal(), pct = goal ? Math.min(1, wNet / goal) : 0;
-    const list = [...S.uber].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 30);
+    const mNet = sum(mo, 'gross') - sum(mo, 'costs'), mH = sum(mo, 'hours'), mKm = sum(mo, 'km');
+    const goal = weeklyGoal(), pct = goal ? Math.max(0, Math.min(1, wNet / goal)) : 0;
+    const days7 = uberLast7Days(S.uber);
+    const sorted = [...S.uber].sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+    const list = showAllUber ? sorted : sorted.slice(0, 30);
+    const eu = editingUber ? S.uber.find(u => u.id === editingUber) : null;
     return `
     <div class="card">
       <h2>Semana (seg–dom)</h2>
@@ -511,27 +875,39 @@ const views = {
         <div class="bar"><i style="width:${pct * 100}%;background:${pct >= 1 ? 'var(--ok)' : 'var(--warn)'}"></i></div>
         <div class="muted small" style="margin-top:4px">${wNet >= goal ? 'Meta da semana batida! 🎉' : `Faltam ${money(goal - wNet)}`}</div>`
         : '<p class="muted small">Defina o total das contas do mês na aba <b>Eu</b> para ver sua meta semanal.</p>'}
-      <div class="muted small" style="margin-top:8px">Mês atual: <b>${money(mNet)}</b> líquido${num(S.settings.monthlyBills) ? ` de ${money(S.settings.monthlyBills)} em contas` : ''}.</div>
+      <div class="muted small" style="margin-top:8px">Mês atual: <b>${money(mNet)}</b> líquido${num(S.settings.monthlyBills) ? ` de ${money(S.settings.monthlyBills)} em contas` : ''}${mH ? ` · ${money(mNet / mH)}/h` : ''}${mKm ? ` · ${money(mNet / mKm)}/km` : ''}.</div>
+      <h3>Últimos 7 dias (líquido)</h3>
+      <div class="chart-wrap">${renderUberChartSVG(days7, goal ? goal / 6 : 0)}</div>
     </div>
     <form class="card" data-form="uber">
-      <h2>Registrar dia</h2>
-      <div class="grid2">
-        <label>Data<input type="date" name="date" value="${k}" required></label>
-        <label>Horas online<input name="hours" inputmode="decimal" placeholder="8,5"></label>
-        <label>Ganho bruto (R$)<input name="gross" inputmode="decimal" required placeholder="250,00"></label>
-        <label>Gastos (combustível etc.)<input name="costs" inputmode="decimal" placeholder="80,00"></label>
-        <label>Km rodados<input name="km" inputmode="decimal" placeholder="180"></label>
+      <div class="row between" style="margin-bottom:8px">
+        <h2 style="margin:0">${eu ? 'Editar dia' : 'Registrar dia'}</h2>
+        ${eu ? `<button class="btn sm ghost" type="button" data-action="canceluber">Cancelar</button>` : ''}
       </div>
-      <button class="btn primary full" type="submit">Salvar</button>
+      <div class="grid2">
+        <label>Data<input type="date" name="date" value="${esc(eu?.date || k)}" required></label>
+        <label>Horas online<input name="hours" inputmode="decimal" placeholder="8,5" value="${eu && num(eu.hours) ? String(eu.hours).replace('.', ',') : ''}"></label>
+        <label>Ganho bruto (R$)<input name="gross" inputmode="decimal" required placeholder="250,00" value="${eu ? String(eu.gross).replace('.', ',') : ''}"></label>
+        <label>Gastos (combustível etc.)<input name="costs" inputmode="decimal" placeholder="80,00" value="${eu && num(eu.costs) ? String(eu.costs).replace('.', ',') : ''}"></label>
+        <label>Km rodados<input name="km" inputmode="decimal" placeholder="180" value="${eu && num(eu.km) ? String(eu.km).replace('.', ',') : ''}"></label>
+      </div>
+      <button class="btn primary full" type="submit">${eu ? 'Salvar alterações' : 'Salvar'}</button>
     </form>
     <div class="card">
-      <h2>Histórico</h2>
+      <div class="row between" style="margin-bottom:8px">
+        <h2 style="margin:0">Histórico (${sorted.length})</h2>
+        ${sorted.length ? `<button class="btn sm" data-action="csvuber">Exportar CSV</button>` : ''}
+      </div>
       ${list.map(u => { const net = num(u.gross) - num(u.costs); return `
         <div class="item row between">
           <div><b>${fmtDate(u.date)}</b> <span class="muted small">${num(u.hours) ? num(u.hours) + 'h' : ''} ${num(u.km) ? '· ' + num(u.km) + 'km' : ''}</span>
           <div class="muted small">bruto ${money(u.gross)} · gastos ${money(u.costs)}</div></div>
-          <div class="row"><b>${money(net)}</b><button class="icon" data-action="deluber" data-id="${u.id}">🗑️</button></div>
+          <div class="row"><b>${money(net)}</b>
+            <button class="icon" data-action="edituber" data-id="${esc(u.id)}" title="Editar registro" aria-label="Editar registro">✏️</button>
+            <button class="icon" data-action="deluber" data-id="${esc(u.id)}" title="Excluir registro" aria-label="Excluir registro">🗑️</button>
+          </div>
         </div>`; }).join('') || '<p class="muted">Nenhum registro ainda.</p>'}
+      ${sorted.length > 30 ? `<button class="btn ghost full" style="margin-top:8px" data-action="toggleuber">${showAllUber ? 'Mostrar apenas 30 mais recentes' : `Ver todos (${sorted.length})`}</button>` : ''}
     </div>`;
   },
 
@@ -540,7 +916,12 @@ const views = {
     const wMin = S.study.filter(s => inWeek(s.date, ws)).reduce((a, s) => a + num(s.minutes), 0);
     const goal = num(S.settings.studyWeekMin) || 1;
     const done = S.roadmap.filter(r => r.done).length;
-    const recent = [...S.study].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 15);
+    const tracks = roadmapByTrack(S.roadmap);
+    const sorted = [...S.study].sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+    const recent = showAllStudy ? sorted : sorted.slice(0, 15);
+    const es = editingStudy ? S.study.find(s => s.id === editingStudy) : null;
+    const tm = S.timer || defaultTimer();
+    const elapsed = timerElapsedSec(tm);
     return `
     <div class="card">
       ${feed?.market?.length ? `
@@ -548,59 +929,103 @@ const views = {
       <div class="muted small" style="margin-bottom:8px">Baseado nas vagas que o robô coletou. ✅ você já tem · 📚 vale estudar</div>
       ${feed.market.slice(0, 10).map(t => `<div class="row" style="gap:8px;margin-bottom:4px"><span style="width:130px">${t.mine ? '✅' : '📚'} ${esc(t.name)}</span>
         <div class="bar" style="flex:1"><i style="width:${t.pct}%;background:${t.mine ? 'var(--ok)' : 'var(--accent)'}"></i></div><span class="muted small" style="width:36px;text-align:right">${t.pct}%</span></div>`).join('')}
-      <hr style="border-color:#334155;margin:12px 0">` : ''}
+      <hr style="border-color:var(--border);margin:12px 0">` : ''}
       <h2>Semana: ${wMin} / ${goal} min</h2>
       <div class="bar"><i style="width:${Math.min(100, wMin / goal * 100)}%"></i></div>
     </div>
-    <form class="card" data-form="study">
-      <h2>Registrar estudo</h2>
-      <div class="grid2">
-        <label>Data<input type="date" name="date" value="${dkey()}" required></label>
-        <label>Minutos<input name="minutes" inputmode="numeric" required placeholder="60"></label>
+    <div class="card">
+      <div class="row between"><h2 style="margin:0">⏱️ Timer de estudo</h2>
+        <span class="muted small">${tm.targetMin ? `Foco ${tm.targetMin} min` : 'Cronômetro livre'}</span></div>
+      <div class="chips" style="margin-top:8px">
+        ${[25, 45, 60, 0].map(m => `<button type="button" class="chip ${tm.targetMin === m ? 'on' : ''}" data-action="timerpreset" data-v="${m}">${m ? m + ' min' : 'Livre'}</button>`).join('')}
       </div>
-      <label>O que estudou<input name="topic" required placeholder="Playwright: fixtures"></label>
-      <button class="btn primary full" type="submit">Salvar</button>
+      <div id="timer-display" class="timer-display">${formatTimer(timerDisplaySec(tm))}</div>
+      <div class="grid3">
+        <button type="button" class="btn primary" data-action="timertoggle">${tm.running ? 'Pausar' : (elapsed ? 'Continuar' : 'Iniciar')}</button>
+        <button type="button" class="btn" data-action="timerfinish" ${elapsed < 10 ? 'disabled' : ''}>Registrar</button>
+        <button type="button" class="btn ghost" data-action="timerreset">Zerar</button>
+      </div>
+    </div>
+    <form class="card" id="study-form" data-form="study">
+      <div class="row between" style="margin-bottom:8px">
+        <h2 style="margin:0">${es ? 'Editar estudo' : 'Registrar estudo'}</h2>
+        ${es ? `<button class="btn sm ghost" type="button" data-action="cancelstudy">Cancelar</button>` : ''}
+      </div>
+      <div class="grid2">
+        <label>Data<input type="date" name="date" value="${esc(es?.date || dkey())}" required></label>
+        <label>Minutos<input name="minutes" inputmode="numeric" required placeholder="60" value="${esc(es ? String(es.minutes) : studyDraftMin)}"></label>
+      </div>
+      <label>O que estudou<input name="topic" required placeholder="Playwright: fixtures" value="${esc(es?.topic || '')}"></label>
+      <button class="btn primary full" type="submit">${es ? 'Salvar alterações' : 'Salvar'}</button>
     </form>
     <div class="card">
       <h2>Trilha Quality Engineer + Dev + IA (${done}/${S.roadmap.length})</h2>
       <p class="muted small">QA continua sendo a sua base: cada fase mistura [QA], [Dev] (C#/.NET com o Balta) e [IA]. Siga na ordem e publique os projetos no GitHub.</p>
+      ${tracks.length ? `<div style="margin-bottom:10px">${tracks.map(tr => `<div class="row" style="gap:8px;margin-bottom:4px">
+        <span class="small" style="width:76px"><b>${esc(tr.tag)}</b></span>
+        <div class="bar" style="flex:1"><i style="width:${tr.pct}%"></i></div>
+        <span class="muted small" style="width:42px;text-align:right">${tr.done}/${tr.total}</span>
+      </div>`).join('')}</div>` : ''}
       ${S.roadmap.map(r => `
         <div class="check-item ${r.done ? 'done' : ''}">
-          <input type="checkbox" data-change="road" data-id="${r.id}" ${r.done ? 'checked' : ''}>
+          <input type="checkbox" data-change="road" data-id="${esc(r.id)}" aria-label="${esc(r.text)}" ${r.done ? 'checked' : ''}>
           <span style="flex:1">${esc(r.text)}</span>
-          <button class="icon" data-action="delroad" data-id="${r.id}">✕</button>
+          <button class="icon" data-action="delroad" data-id="${esc(r.id)}" title="Remover item da trilha" aria-label="Remover item da trilha">✕</button>
         </div>`).join('')}
       <form class="row" data-form="road" style="margin-top:8px; flex-wrap:nowrap">
         <input name="text" placeholder="Adicionar item à trilha" required>
-        <button class="btn" type="submit">+</button>
+        <button class="btn" type="submit" aria-label="Adicionar item">+</button>
       </form>
     </div>
     <div class="card">
-      <h2>Últimas sessões</h2>
+      <h2>Últimas sessões (${sorted.length})</h2>
       ${recent.map(s => `<div class="item row between"><span><b>${fmtDate(s.date)}</b> · ${esc(s.topic)}</span>
-        <span class="row">${num(s.minutes)} min<button class="icon" data-action="delstudy" data-id="${s.id}">🗑️</button></span></div>`).join('') || '<p class="muted">Nenhuma sessão ainda.</p>'}
+        <span class="row">${num(s.minutes)} min
+          <button class="icon" data-action="editstudy" data-id="${esc(s.id)}" title="Editar sessão" aria-label="Editar sessão">✏️</button>
+          <button class="icon" data-action="delstudy" data-id="${esc(s.id)}" title="Excluir sessão" aria-label="Excluir sessão">🗑️</button>
+        </span></div>`).join('') || '<p class="muted">Nenhuma sessão ainda.</p>'}
+      ${sorted.length > 15 ? `<button class="btn ghost full" style="margin-top:8px" data-action="togglestudy">${showAllStudy ? 'Mostrar apenas 15 mais recentes' : `Ver todas (${sorted.length})`}</button>` : ''}
     </div>`;
   },
 
   eu() {
     const k = dkey(), m = S.mood[k] || {};
     const last14 = [...Array(14)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - 13 + i); return dkey(d); });
+    const diaryHistory = Object.entries(S.mood)
+      .filter(([dk, v]) => dk !== k && (v?.win?.trim() || v?.grat?.trim()))
+      .sort(([a], [b]) => b.localeCompare(a))
+      .slice(0, 7);
     const bk = daysSinceBackup();
+    const theme = S.settings.theme || 'system';
     return `
     <div class="card">
       <h2>Diário de hoje</h2>
-      <div class="moods" style="margin-bottom:10px">${MOODS.map((e, i) => `<button data-action="mood" data-v="${i}" class="${m.score === i ? 'on' : ''}">${e}</button>`).join('')}</div>
-      <label>Uma vitória de hoje (por menor que seja)<textarea data-change="win">${esc(m.win)}</textarea></label>
-      <label>Sou grato por...<textarea data-change="grat">${esc(m.grat)}</textarea></label>
+      <div class="moods" style="margin-bottom:10px">${MOODS.map((e, i) => `<button type="button" data-action="mood" data-v="${i}" class="${m.score === i ? 'on' : ''}" aria-label="Humor: ${MOOD_LABELS[i]}" aria-pressed="${m.score === i}">${e}</button>`).join('')}</div>
+      <label>Uma vitória de hoje (por menor que seja)<textarea data-change="win" data-date="${k}">${esc(m.win)}</textarea></label>
+      <label>Sou grato por...<textarea data-change="grat" data-date="${k}">${esc(m.grat)}</textarea></label>
       <h3>Últimos 14 dias</h3>
       <div class="row" style="gap:2px;font-size:1.2rem">${last14.map(d => `<span title="${fmtDate(d)}">${S.mood[d]?.score != null ? MOODS[S.mood[d].score] : '·'}</span>`).join('')}</div>
+      ${diaryHistory.length ? `
+      <h3>Anotações recentes</h3>
+      ${diaryHistory.map(([dk, v]) => `<div class="item small">
+        <b>${fmtDate(dk)}</b> ${v.score != null ? MOODS[v.score] : ''}
+        ${v.win?.trim() ? `<div>🏆 ${esc(v.win.trim())}</div>` : ''}
+        ${v.grat?.trim() ? `<div class="muted">🙏 ${esc(v.grat.trim())}</div>` : ''}
+      </div>`).join('')}` : ''}
     </div>
     <div class="card help">
       <h2>💜 Apoio</h2>
       <p class="muted small">CVV: ligue <a href="tel:188">188</a> (24h, gratuito) ou <a href="https://cvv.org.br" target="_blank" rel="noopener">cvv.org.br</a>. CAPS e UBS do seu município atendem saúde mental pelo SUS. Se você foi demitido sem justa causa, confira <b>seguro-desemprego</b> e <b>saque do FGTS</b> no app da Carteira de Trabalho Digital e no app FGTS.</p>
     </div>
     <form class="card" data-form="settings">
-      <h2>Metas</h2>
+      <h2>Aparência e metas</h2>
+      <label>Tema
+        <select name="theme">
+          <option value="system" ${theme === 'system' ? 'selected' : ''}>Automático (sistema)</option>
+          <option value="dark" ${theme === 'dark' ? 'selected' : ''}>Escuro</option>
+          <option value="light" ${theme === 'light' ? 'selected' : ''}>Claro</option>
+        </select>
+      </label>
       <label>Total das contas do mês (R$)<input name="monthlyBills" inputmode="decimal" value="${num(S.settings.monthlyBills) || ''}" placeholder="3500"></label>
       <div class="grid3">
         <label>Candidaturas/dia<input name="jobsPerDay" inputmode="numeric" value="${S.settings.jobsPerDay}"></label>
@@ -609,8 +1034,8 @@ const views = {
       </div>
       <h3>Candidatura por e-mail</h3>
       <div class="grid2">
-        <label>Pretensão CLT (R$)<input name="salaryCLT" inputmode="decimal" value="${num(S.settings.salaryCLT)}"></label>
-        <label>Pretensão PJ (R$)<input name="salaryPJ" inputmode="decimal" value="${num(S.settings.salaryPJ)}"></label>
+        <label>Pretensão CLT (R$)<input name="salaryCLT" inputmode="decimal" value="${num(S.settings.salaryCLT) || ''}" placeholder="0"></label>
+        <label>Pretensão PJ (R$)<input name="salaryPJ" inputmode="decimal" value="${num(S.settings.salaryPJ) || ''}" placeholder="0"></label>
       </div>
       <label>Telefone na assinatura<input name="phone" inputmode="tel" value="${esc(S.settings.phone || '')}" placeholder="(00) 00000-0000"></label>
       <p class="muted small">Pretensão e telefone ficam só neste aparelho (não vão para o GitHub).</p>
@@ -630,11 +1055,52 @@ const views = {
   },
 };
 
+function resolveTheme(pref = S?.settings?.theme || 'system') {
+  if (pref === 'light' || pref === 'dark') return pref;
+  if (typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: light)').matches) return 'light';
+  return 'dark';
+}
+function applyTheme() {
+  if (typeof document === 'undefined') return;
+  const pref = S?.settings?.theme || 'system';
+  const eff = resolveTheme(pref);
+  document.documentElement.dataset.theme = eff;
+  const meta = $('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', eff === 'light' ? '#f1f5f9' : '#0f172a');
+  const btn = $('#themeBtn');
+  if (btn) {
+    const icon = pref === 'system' ? '🌓' : eff === 'light' ? '☀️' : '🌙';
+    const label = pref === 'system' ? 'Tema automático (toque para alternar)' : eff === 'light' ? 'Tema claro (toque para alternar)' : 'Tema escuro (toque para alternar)';
+    btn.textContent = icon;
+    btn.title = label;
+    btn.setAttribute('aria-label', label);
+  }
+}
+
+let toastTimer = null;
+let undoHandler = null;
+function showToast(message, undoFn = null) {
+  if (typeof document === 'undefined') return;
+  const el = $('#toast');
+  if (!el) return;
+  undoHandler = typeof undoFn === 'function' ? undoFn : null;
+  el.innerHTML = `<span>${esc(message)}</span>${undoHandler ? '<button type="button" class="btn sm primary" data-action="undo">Desfazer</button>' : ''}`;
+  el.classList.remove('hidden');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.classList.add('hidden'); undoHandler = null; }, undoHandler ? 6500 : 4000);
+}
+
 const TITLES = { hoje: 'Hoje', rotina: 'Rotina', vagas: 'Vagas', uber: 'Uber', estudo: 'Estudo', eu: 'Eu' };
 function render() {
+  applyTheme();
   $('#view').innerHTML = views[tab]();
   $('#title').textContent = TITLES[tab];
-  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  document.querySelectorAll('.tabs button').forEach(b => {
+    const active = b.dataset.tab === tab;
+    b.classList.toggle('active', active);
+    if (active) b.setAttribute('aria-current', 'page');
+    else b.removeAttribute('aria-current');
+  });
 }
 
 /* ---------- ações ---------- */
@@ -642,31 +1108,58 @@ function download(name, text, type) {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([text], { type }));
   a.download = name; document.body.appendChild(a); a.click();
-  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 10000);
 }
 const icsEsc = s => String(s).replace(/[\\;,]/g, m => '\\' + m).replace(/\n/g, '\\n');
-function exportICS() {
-  const stamp = new Date().toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+function exportICSContent(blocks = S.blocks, refDate = new Date()) {
+  const stamp = refDate.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
   const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Rotina//PT-BR', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:Rotina'];
-  for (const b of S.blocks) {
-    if (!b.days.length) continue;
-    const d = new Date(); d.setHours(0, 0, 0, 0);
-    while (!b.days.includes(d.getDay())) d.setDate(d.getDate() + 1);
+  for (const b of blocks) {
+    const days = [...new Set((Array.isArray(b.days) ? b.days : []).map(Number).filter(d => Number.isInteger(d) && d >= 0 && d <= 6))];
+    if (!days.length || toMin(b.start) === toMin(b.end)) continue;
+    const d = new Date(refDate); d.setHours(0, 0, 0, 0);
+    for (let step = 0; step < 7 && !days.includes(d.getDay()); step++) d.setDate(d.getDate() + 1);
+    if (!days.includes(d.getDay())) continue;
     const ds = dkey(d).replace(/-/g, '');
+    const endDate = new Date(d);
+    if (toMin(b.end) < toMin(b.start)) endDate.setDate(endDate.getDate() + 1);
+    const de = dkey(endDate).replace(/-/g, '');
     const cat = CATS[b.cat] || CATS.descanso;
-    L.push('BEGIN:VEVENT', `UID:${b.id}-${ds}@rotina`, `DTSTAMP:${stamp}`,
-      `DTSTART:${ds}T${b.start.replace(':', '')}00`, `DTEND:${ds}T${b.end.replace(':', '')}00`,
-      `RRULE:FREQ=WEEKLY;BYDAY=${b.days.map(i => ICS_DAYS[i]).join(',')}`,
+    L.push('BEGIN:VEVENT', `UID:${b.id}@rotina`, `DTSTAMP:${stamp}`,
+      `DTSTART:${ds}T${b.start.replace(':', '')}00`, `DTEND:${de}T${b.end.replace(':', '')}00`,
+      `RRULE:FREQ=WEEKLY;BYDAY=${days.map(i => ICS_DAYS[i]).join(',')}`,
       `SUMMARY:${icsEsc(cat.i + ' ' + b.title)}`,
       'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsEsc(b.title)}`, 'TRIGGER:-PT5M', 'END:VALARM', 'END:VEVENT');
   }
   L.push('END:VCALENDAR');
-  download('rotina.ics', L.join('\r\n'), 'text/calendar');
+  return L.join('\r\n');
+}
+function exportICS() {
+  download('rotina.ics', exportICSContent(S.blocks), 'text/calendar');
+  showToast('Arquivo rotina.ics exportado.');
+}
+function exportJobsCSV() {
+  const rows = [...S.jobs]
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .map(j => [j.date, j.company, j.role, j.status, j.link, j.notes]);
+  download(`rotina-candidaturas-${dkey()}.csv`, toCSV(['Data', 'Empresa', 'Vaga', 'Status', 'Link', 'Anotações'], rows), 'text/csv;charset=utf-8');
+  showToast('CSV de candidaturas exportado.');
+}
+function exportUberCSV() {
+  const rows = [...S.uber]
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .map(u => {
+      const g = num(u.gross), c = num(u.costs);
+      return [u.date, num(u.hours), g, c, g - c, num(u.km)];
+    });
+  download(`rotina-uber-${dkey()}.csv`, toCSV(['Data', 'Horas', 'Bruto (R$)', 'Gastos (R$)', 'Líquido (R$)', 'Km'], rows), 'text/csv;charset=utf-8');
+  showToast('CSV do Uber exportado.');
 }
 function exportBackup() {
   S.lastBackup = new Date().toISOString(); save();
   download(`rotina-backup-${dkey()}.json`, JSON.stringify(S, null, 1), 'application/json');
   render();
+  showToast('Backup salvo com sucesso.');
 }
 function importBackup(file) {
   const r = new FileReader();
@@ -674,133 +1167,373 @@ function importBackup(file) {
     try {
       const data = JSON.parse(r.result);
       if (!data || !Array.isArray(data.blocks)) throw new Error('Arquivo inválido');
-      if (!confirm('Substituir os dados atuais por este backup?')) return;
-      S = Object.assign(defaultState(), data); save(); render(); alert('Backup restaurado.');
+      const summary = summarizeBackup(data);
+      if (!confirm(`Substituir os dados atuais por este backup?\n\nConteúdo: ${summary}.`)) return;
+      S = normalizeState(data); save(); render(); showToast('Backup restaurado.');
     } catch (e) { alert('Não consegui ler esse arquivo: ' + e.message); }
   };
   r.readAsText(file);
 }
+function copyText(text) {
+  if (navigator.clipboard?.writeText) {
+    return navigator.clipboard.writeText(text).then(() => showToast('Texto copiado!'), () => fallbackCopy(text));
+  }
+  fallbackCopy(text);
+}
+function fallbackCopy(text) {
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;opacity:0;left:-9999px';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    showToast(ok ? 'Texto copiado!' : 'Não consegui copiar automaticamente. Copie do campo acima.');
+  } catch {
+    showToast('Não consegui copiar automaticamente. Copie do campo acima.');
+  }
+}
 const moodOf = k => (S.mood[k] = S.mood[k] || {});
 
-document.addEventListener('click', e => {
-  const t = e.target.closest('[data-tab],[data-action]'); if (!t) return;
-  if (t.dataset.tab) { tab = t.dataset.tab; editing = null; render(); scrollTo(0, 0); return; }
-  const id = t.dataset.id, k = dkey();
-  switch (t.dataset.action) {
-    case 'check': { const c = S.checks[k] = S.checks[k] || {}; c[id] = !c[id]; if (!c[id]) delete c[id]; break; }
-    case 'minimal': S.minimal[k] = !S.minimal[k]; if (!S.minimal[k]) delete S.minimal[k]; break;
-    case 'mood': moodOf(k).score = Number(t.dataset.v); break;
-    case 'rday': rotinaDay = Number(t.dataset.v); editing = null; break;
-    case 'edit': editing = id; scrollTo(0, 0); break;
-    case 'newblock': editing = 'new'; scrollTo(0, 0); break;
-    case 'cancel': editing = null; break;
-    case 'delblock': if (!confirm('Excluir este bloco de todos os dias?')) return; S.blocks = S.blocks.filter(b => b.id !== id); editing = null; break;
-    case 'resetroutine': if (!confirm('Substituir sua rotina pela sugerida? (vagas, Uber e estudo não são apagados)')) return; S.blocks = defaultBlocks(); break;
-    case 'deljob': if (!confirm('Excluir candidatura?')) return; S.jobs = S.jobs.filter(j => j.id !== id); break;
-    case 'deluber': if (!confirm('Excluir registro?')) return; S.uber = S.uber.filter(u => u.id !== id); break;
-    case 'delstudy': S.study = S.study.filter(s => s.id !== id); break;
-    case 'delroad': if (!confirm('Remover item da trilha?')) return; S.roadmap = S.roadmap.filter(r => r.id !== id); break;
-    case 'feedapply': {
-      const j = (feed?.jobs || []).find(x => x.id === id); if (!j) return;
-      S.jobs.push({ id: newId(), date: k, company: j.company || j.src, role: j.title, link: j.url, status: 'Enviado', notes: `via ${j.src}` });
-      S.feedHidden[id] = true; break;
+function initBrowser() {
+  if (typeof matchMedia === 'function') {
+    const mq = matchMedia('(prefers-color-scheme: light)');
+    mq.addEventListener?.('change', () => { if ((S?.settings?.theme || 'system') === 'system') applyTheme(); });
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const t = e.target.closest('[role="button"]');
+    if (!t || ['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON', 'A'].includes(e.target.tagName)) return;
+    e.preventDefault();
+    t.click();
+  });
+
+  document.addEventListener('click', e => {
+    const t = e.target.closest('[data-tab],[data-action]'); if (!t) return;
+    if (t.dataset.tab) {
+      tab = t.dataset.tab; editing = null; editingJob = null; editingUber = null; editingStudy = null;
+      render(); scrollTo(0, 0); return;
     }
-    case 'feedhide': S.feedHidden[id] = true; break;
-    case 'noanswer': { e.preventDefault(); const j = S.jobs.find(x => x.id === id); if (j) j.status = 'Sem resposta'; break; }
-    case 'mailopen': {
-      if (!mailDraft?.to) return;
-      location.href = `mailto:${mailDraft.to}?subject=${encodeURIComponent(mailDraft.subject)}&body=${encodeURIComponent(mailDraft.body)}`;
-      S.jobs.push({ id: newId(), date: k, company: mailDraft.company || mailDraft.to, role: mailDraft.vaga, link: 'mailto:' + mailDraft.to, status: 'Enviado', notes: 'por e-mail' });
-      mailDraft = null; break;
+    const id = t.dataset.id, k = dkey();
+    switch (t.dataset.action) {
+      case 'undo': {
+        const fn = undoHandler;
+        undoHandler = null;
+        $('#toast')?.classList.add('hidden');
+        if (fn) { fn(); save(); render(); }
+        return;
+      }
+      case 'cycletheme': {
+        const order = ['system', 'dark', 'light'];
+        const next = order[(order.indexOf(S.settings.theme || 'system') + 1) % order.length];
+        S.settings.theme = next;
+        save(); applyTheme();
+        showToast(next === 'system' ? 'Tema: automático' : next === 'light' ? 'Tema: claro' : 'Tema: escuro');
+        if (tab === 'eu') render();
+        return;
+      }
+      case 'check': { const c = S.checks[k] = S.checks[k] || {}; c[id] = !c[id]; if (!c[id]) delete c[id]; break; }
+      case 'minimal': S.minimal[k] = !S.minimal[k]; if (!S.minimal[k]) delete S.minimal[k]; break;
+      case 'mood': moodOf(k).score = Number(t.dataset.v); break;
+      case 'rday': rotinaDay = Number(t.dataset.v); editing = null; break;
+      case 'edit': editing = id; scrollTo(0, 0); break;
+      case 'newblock': editing = 'new'; scrollTo(0, 0); break;
+      case 'cancel': editing = null; break;
+      case 'delblock': if (!confirm('Excluir este bloco de todos os dias?')) return; S.blocks = S.blocks.filter(b => b.id !== id); editing = null; break;
+      case 'resetroutine': if (!confirm('Substituir sua rotina pela sugerida? (vagas, Uber e estudo não são apagados)')) return; S.blocks = defaultBlocks(); break;
+      case 'editjob': editingJob = id; render(); document.querySelector('[data-form="job"]')?.scrollIntoView({ behavior: 'smooth' }); return;
+      case 'canceljob': editingJob = null; break;
+      case 'deljob': {
+        if (!confirm('Excluir candidatura?')) return;
+        const removed = S.jobs.find(j => j.id === id);
+        S.jobs = S.jobs.filter(j => j.id !== id);
+        if (editingJob === id) editingJob = null;
+        save(); render();
+        if (removed) showToast('Candidatura excluída.', () => { S.jobs.push(removed); });
+        return;
+      }
+      case 'edituber': editingUber = id; render(); document.querySelector('[data-form="uber"]')?.scrollIntoView({ behavior: 'smooth' }); return;
+      case 'canceluber': editingUber = null; break;
+      case 'deluber': {
+        if (!confirm('Excluir registro?')) return;
+        const removed = S.uber.find(u => u.id === id);
+        S.uber = S.uber.filter(u => u.id !== id);
+        if (editingUber === id) editingUber = null;
+        save(); render();
+        if (removed) showToast('Registro excluído.', () => { S.uber.push(removed); });
+        return;
+      }
+      case 'editstudy': editingStudy = id; render(); document.querySelector('#study-form')?.scrollIntoView({ behavior: 'smooth' }); return;
+      case 'cancelstudy': editingStudy = null; break;
+      case 'delstudy': {
+        if (!confirm('Excluir sessão de estudo?')) return;
+        const removed = S.study.find(s => s.id === id);
+        S.study = S.study.filter(s => s.id !== id);
+        if (editingStudy === id) editingStudy = null;
+        save(); render();
+        if (removed) showToast('Sessão excluída.', () => { S.study.push(removed); });
+        return;
+      }
+      case 'delroad': {
+        if (!confirm('Remover item da trilha?')) return;
+        const idx = S.roadmap.findIndex(r => r.id === id);
+        const removed = S.roadmap[idx];
+        S.roadmap = S.roadmap.filter(r => r.id !== id);
+        save(); render();
+        if (removed) showToast('Item removido da trilha.', () => { S.roadmap.splice(idx, 0, removed); });
+        return;
+      }
+      case 'timerpreset': {
+        S.timer = { targetMin: Number(t.dataset.v) || 0, running: false, startedAt: null, elapsedSec: 0 };
+        break;
+      }
+      case 'timertoggle': {
+        const tm = S.timer || (S.timer = defaultTimer());
+        if (tm.running) {
+          tm.elapsedSec = timerElapsedSec(tm);
+          tm.running = false;
+          tm.startedAt = null;
+        } else {
+          tm.running = true;
+          tm.startedAt = Date.now();
+        }
+        break;
+      }
+      case 'timerreset': {
+        const tm = S.timer || (S.timer = defaultTimer());
+        tm.running = false; tm.startedAt = null; tm.elapsedSec = 0;
+        break;
+      }
+      case 'timerfinish': {
+        const tm = S.timer || (S.timer = defaultTimer());
+        const mins = Math.max(1, Math.round(timerElapsedSec(tm) / 60));
+        tm.running = false; tm.startedAt = null; tm.elapsedSec = 0;
+        editingStudy = null;
+        studyDraftMin = String(mins);
+        save(); render();
+        const form = $('#study-form');
+        form?.scrollIntoView({ behavior: 'smooth' });
+        form?.querySelector('[name="topic"]')?.focus();
+        showToast(`${mins} min prontos para registrar.`);
+        return;
+      }
+      case 'togglefeed': showAllFeed = !showAllFeed; render(); return;
+      case 'toggleuber': showAllUber = !showAllUber; render(); return;
+      case 'togglestudy': showAllStudy = !showAllStudy; render(); return;
+      case 'reloadapp': location.reload(); return;
+      case 'feedapply': {
+        const j = (feed?.jobs || []).find(x => x.id === id); if (!j) return;
+        S.jobs.push({ id: newId(), date: k, company: j.company || j.src, role: j.title, link: safeUrl(j.url, false), status: 'Enviado', notes: `via ${j.src}` });
+        S.feedHidden[id] = true;
+        save(); render();
+        showToast('Candidatura registrada!');
+        return;
+      }
+      case 'feedmail': {
+        const j = (feed?.jobs || []).find(x => x.id === id);
+        if (!j?.applyEmail) return;
+        mailDraft = buildMail(`${j.title}\n${j.applyEmail}${j.askSalary ? '\npretensão' : ''}`);
+        render();
+        $('#mail-card')?.scrollIntoView({ behavior: 'smooth' });
+        return;
+      }
+      case 'feedhide': {
+        S.feedHidden[id] = true;
+        save(); render();
+        showToast('Vaga ignorada.', () => { delete S.feedHidden[id]; });
+        return;
+      }
+      case 'feedrestore': {
+        if (!confirm('Restaurar todas as vagas ignoradas?')) return;
+        S.feedHidden = {};
+        save(); render();
+        showToast('Vagas ignoradas restauradas.');
+        return;
+      }
+      case 'noanswer': { e.preventDefault(); const j = S.jobs.find(x => x.id === id); if (j) j.status = 'Sem resposta'; break; }
+      case 'mailopen': {
+        if (!mailDraft?.to) return;
+        location.href = `mailto:${mailDraft.to}?subject=${encodeURIComponent(mailDraft.subject)}&body=${encodeURIComponent(mailDraft.body)}`;
+        S.jobs.push({ id: newId(), date: k, company: mailDraft.company || mailDraft.to, role: mailDraft.vaga, link: 'mailto:' + mailDraft.to, status: 'Enviado', notes: 'por e-mail' });
+        mailDraft = null; break;
+      }
+      case 'mailcopy':
+        if (mailDraft) copyText(`Para: ${mailDraft.to}\nAssunto: ${mailDraft.subject}\n\n${mailDraft.body}`);
+        return;
+      case 'feedreload': loadFeed().then(() => showToast('Vagas atualizadas.')); return;
+      case 'ics': exportICS(); return;
+      case 'csvjobs': exportJobsCSV(); return;
+      case 'csvuber': exportUberCSV(); return;
+      case 'export': exportBackup(); return;
+      case 'import': $('#importFile').click(); return;
+      default: return;
     }
-    case 'mailcopy':
-      navigator.clipboard?.writeText(`Para: ${mailDraft.to}\nAssunto: ${mailDraft.subject}\n\n${mailDraft.body}`).then(() => alert('Copiado!'), () => alert('Não consegui copiar.'));
-      return;
-    case 'feedreload': loadFeed(); return;
-    case 'ics': exportICS(); return;
-    case 'export': exportBackup(); return;
-    case 'import': $('#importFile').click(); return;
-    default: return;
-  }
-  save(); render();
-});
+    save(); render();
+  });
 
-document.addEventListener('change', e => {
-  const t = e.target;
-  if (t.id === 'importFile' && t.files[0]) { importBackup(t.files[0]); t.value = ''; return; }
-  const ch = t.dataset.change; if (!ch) return;
-  if (ch === 'jobstatus') { const j = S.jobs.find(x => x.id === t.dataset.id); if (j) j.status = t.value; }
-  if (ch === 'road') { const r = S.roadmap.find(x => x.id === t.dataset.id); if (r) r.done = t.checked; save(); render(); return; }
-  save();
-});
-document.addEventListener('input', e => {
-  const ch = e.target.dataset.change;
-  if (ch === 'win' || ch === 'grat') { moodOf(dkey())[ch] = e.target.value; save(); }
-  const mf = e.target.dataset.mail;
-  if (mf && mailDraft) mailDraft[mf] = e.target.value;
-});
+  document.addEventListener('change', e => {
+    const t = e.target;
+    if (t.id === 'importFile' && t.files[0]) { importBackup(t.files[0]); t.value = ''; return; }
+    const ch = t.dataset.change; if (!ch) return;
+    if (ch === 'daychip') { t.parentNode?.classList.toggle('on', t.checked); return; }
+    if (ch === 'feedFit') { feedFit = t.value; showAllFeed = false; const el = $('#feed-list'); if (el) el.innerHTML = renderFeedListHtml(); return; }
+    if (ch === 'feedSrc') { feedSrc = t.value; showAllFeed = false; const el = $('#feed-list'); if (el) el.innerHTML = renderFeedListHtml(); return; }
+    if (ch === 'jobsStatus') { jobsStatus = t.value; const el = $('#jobs-list'); if (el) el.innerHTML = renderMyJobsListHtml(); return; }
+    if (ch === 'jobstatus') { const j = S.jobs.find(x => x.id === t.dataset.id); if (j) j.status = t.value; save(); render(); showToast('Status atualizado.'); return; }
+    if (ch === 'road') { const r = S.roadmap.find(x => x.id === t.dataset.id); if (r) r.done = t.checked; save(); render(); return; }
+    save();
+  });
+  document.addEventListener('input', e => {
+    const flt = e.target.dataset.filter;
+    if (flt === 'feedQuery') { feedQuery = e.target.value; showAllFeed = false; const el = $('#feed-list'); if (el) el.innerHTML = renderFeedListHtml(); return; }
+    if (flt === 'jobsQuery') { jobsQuery = e.target.value; const el = $('#jobs-list'); if (el) el.innerHTML = renderMyJobsListHtml(); return; }
+    const ch = e.target.dataset.change;
+    if (ch === 'win' || ch === 'grat') {
+      const targetDay = e.target.dataset.date || dkey();
+      moodOf(targetDay)[ch] = e.target.value;
+      save();
+    }
+    const mf = e.target.dataset.mail;
+    if (mf && mailDraft) mailDraft[mf] = e.target.value;
+  });
 
-document.addEventListener('submit', e => {
-  const f = e.target, kind = f.dataset.form; if (!kind) return;
-  e.preventDefault();
-  const v = Object.fromEntries(new FormData(f));
-  if (kind === 'block') {
-    const days = [...f.querySelectorAll('[name=days]:checked')].map(x => Number(x.value));
-    if (!days.length) return alert('Escolha pelo menos um dia.');
-    if (toMin(v.end) <= toMin(v.start)) return alert('O fim precisa ser depois do início.');
-    const data = { title: v.title.trim(), start: v.start, end: v.end, cat: v.cat, days };
-    if (editing === 'new') S.blocks.push({ id: newId(), ...data });
-    else Object.assign(S.blocks.find(b => b.id === editing), data);
-    editing = null;
-  } else if (kind === 'mailparse') {
-    mailDraft = v.post.trim() ? buildMail(v.post) : null;
-  } else if (kind === 'job') {
-    S.jobs.push({ id: newId(), date: v.date, company: v.company.trim(), role: v.role.trim(), link: v.link.trim(), status: v.status, notes: v.notes.trim() });
-  } else if (kind === 'uber') {
-    S.uber.push({ id: newId(), date: v.date, hours: num(v.hours), gross: num(v.gross), costs: num(v.costs), km: num(v.km) });
-  } else if (kind === 'study') {
-    S.study.push({ id: newId(), date: v.date, minutes: num(v.minutes), topic: v.topic.trim() });
-  } else if (kind === 'road') {
-    S.roadmap.push({ id: newId(), text: v.text.trim(), done: false });
-  } else if (kind === 'settings') {
-    S.settings.monthlyBills = num(v.monthlyBills);
-    S.settings.jobsPerDay = Math.max(0, Math.round(num(v.jobsPerDay)));
-    S.settings.studyWeekMin = Math.max(0, Math.round(num(v.studyWeekMin)));
-    S.settings.threshold = Math.min(100, Math.max(1, Math.round(num(v.threshold)))) || 60;
-    S.settings.salaryCLT = num(v.salaryCLT) || S.settings.salaryCLT;
-    S.settings.salaryPJ = num(v.salaryPJ) || S.settings.salaryPJ;
-    S.settings.phone = (v.phone || '').trim();
-    S.settings.emailTemplate = v.emailTemplate.trim() || DEFAULT_EMAIL;
-  }
-  save(); render();
-});
+  document.addEventListener('submit', e => {
+    const f = e.target, kind = f.dataset.form; if (!kind) return;
+    e.preventDefault();
+    const v = Object.fromEntries(new FormData(f));
+    if (kind === 'block') {
+      const days = [...f.querySelectorAll('[name=days]:checked')].map(x => Number(x.value));
+      if (!days.length) return alert('Escolha pelo menos um dia.');
+      if (toMin(v.end) === toMin(v.start)) return alert('Início e fim não podem ser iguais.');
+      const data = { title: v.title.trim(), start: v.start, end: v.end, cat: CATS[v.cat] ? v.cat : 'descanso', days };
+      if (editing === 'new') S.blocks.push({ id: newId(), ...data });
+      else {
+        const target = S.blocks.find(b => b.id === editing);
+        if (target) Object.assign(target, data);
+      }
+      editing = null;
+    } else if (kind === 'mailparse') {
+      mailDraft = v.post.trim() ? buildMail(v.post) : null;
+    } else if (kind === 'job') {
+      const link = normalizeInputUrl(v.link);
+      if (v.link.trim() && !link) return alert('Link inválido. Use http://, https:// ou mailto:.');
+      const data = { date: v.date, company: v.company.trim(), role: v.role.trim(), link, status: v.status, notes: v.notes.trim() };
+      if (editingJob) {
+        const target = S.jobs.find(j => j.id === editingJob);
+        if (target) Object.assign(target, data);
+        editingJob = null;
+        save(); render(); showToast('Candidatura atualizada.'); return;
+      }
+      S.jobs.push({ id: newId(), ...data });
+    } else if (kind === 'uber') {
+      const data = { date: v.date, hours: nonNeg(v.hours), gross: nonNeg(v.gross), costs: nonNeg(v.costs), km: nonNeg(v.km) };
+      if (editingUber) {
+        const target = S.uber.find(u => u.id === editingUber);
+        if (target) Object.assign(target, data);
+        editingUber = null;
+        save(); render(); showToast('Registro do Uber atualizado.'); return;
+      }
+      S.uber.push({ id: newId(), ...data });
+    } else if (kind === 'study') {
+      const data = { date: v.date, minutes: Math.round(nonNeg(v.minutes)), topic: v.topic.trim() };
+      studyDraftMin = '';
+      if (editingStudy) {
+        const target = S.study.find(s => s.id === editingStudy);
+        if (target) Object.assign(target, data);
+        editingStudy = null;
+        save(); render(); showToast('Sessão de estudo atualizada.'); return;
+      }
+      S.study.push({ id: newId(), ...data });
+    } else if (kind === 'road') {
+      S.roadmap.push({ id: newId(), text: v.text.trim(), done: false });
+    } else if (kind === 'settings') {
+      if (['system', 'dark', 'light'].includes(v.theme)) S.settings.theme = v.theme;
+      S.settings.monthlyBills = nonNeg(v.monthlyBills);
+      S.settings.jobsPerDay = Math.max(0, Math.round(num(v.jobsPerDay)));
+      S.settings.studyWeekMin = Math.max(0, Math.round(num(v.studyWeekMin)));
+      S.settings.threshold = Math.min(100, Math.max(1, Math.round(num(v.threshold)))) || 60;
+      S.settings.salaryCLT = nonNeg(v.salaryCLT);
+      S.settings.salaryPJ = nonNeg(v.salaryPJ);
+      S.settings.phone = (v.phone || '').trim();
+      S.settings.emailTemplate = v.emailTemplate.trim() || DEFAULT_EMAIL;
+      save(); render(); showToast('Metas e preferências salvas!'); return;
+    }
+    save(); render();
+  });
 
-/* ---------- relógio e atualização do bloco "agora" ---------- */
-let lastMin = -1, lastDay = dkey();
-function tick() {
-  const n = new Date();
-  $('#clock').textContent = `${pad(n.getHours())}:${pad(n.getMinutes())}`;
-  const m = n.getHours() * 60 + n.getMinutes();
-  if (m !== lastMin) {
-    lastMin = m;
-    // re-renderiza "Hoje" a cada minuto (sem atrapalhar quem está digitando em outras abas)
-    if (tab === 'hoje' || dkey(n) !== lastDay) { lastDay = dkey(n); if (!document.activeElement || !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) render(); }
+  /* ---------- relógio, timer de estudo e atualização do bloco "agora" ---------- */
+  let lastMin = -1, lastDay = dkey();
+  function tick() {
+    const n = new Date();
+    $('#clock').textContent = `${pad(n.getHours())}:${pad(n.getMinutes())}`;
+    if (S?.timer?.running) {
+      const elapsedNow = timerElapsedSec(S.timer);
+      const td = $('#timer-display');
+      if (td) td.textContent = formatTimer(timerDisplaySec(S.timer));
+      const finBtn = $('[data-action="timerfinish"]');
+      if (finBtn) finBtn.disabled = elapsedNow < 10;
+      if (S.timer.targetMin > 0 && timerDisplaySec(S.timer) === 0) {
+        S.timer.elapsedSec = S.timer.targetMin * 60;
+        S.timer.running = false;
+        S.timer.startedAt = null;
+        save();
+        if (tab === 'estudo') render();
+        showToast(`Tempo de foco (${S.timer.targetMin} min) concluído!`);
+      }
+    }
+    const m = n.getHours() * 60 + n.getMinutes();
+    const today = dkey(n);
+    const dayChanged = today !== lastDay;
+    if (m !== lastMin || dayChanged) {
+      lastMin = m;
+      const typing = document.activeElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName);
+      if ((tab === 'hoje' || dayChanged) && !typing) {
+        lastDay = today;
+        render();
+      }
+    }
   }
+
+  load();
+  (() => {
+    const q = new URLSearchParams(location.search);
+    if (!q.get('email')) return;
+    mailDraft = buildMail(`${q.get('vaga') || 'QA'}\n${q.get('email')}${q.get('pret') ? '\npretensão' : ''}`);
+    tab = 'vagas';
+    history.replaceState(null, '', location.pathname);
+  })();
+  render();
+  loadFeed();
+  tick(); setInterval(tick, 1000);
+
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    let hadController = Boolean(navigator.serviceWorker.controller);
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadController) { hadController = true; return; }
+      updateReady = true;
+      if (tab === 'hoje') render();
+    });
+    navigator.serviceWorker.register('sw.js').catch(console.error);
+  }
+  if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
 }
 
-load();
-(() => {
-  const q = new URLSearchParams(location.search);
-  if (!q.get('email')) return;
-  mailDraft = buildMail(`${q.get('vaga') || 'QA'}\n${q.get('email')}${q.get('pret') ? '\npretensão' : ''}`);
-  tab = 'vagas';
-  history.replaceState(null, '', location.pathname);
-})();
-render();
-loadFeed();
-tick(); setInterval(tick, 5000);
-
-if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-  navigator.serviceWorker.register('sw.js').catch(console.error);
+if (typeof document !== 'undefined') {
+  initBrowser();
+} else if (typeof module !== 'undefined' && module.exports) {
+  S = defaultState();
+  module.exports = {
+    num, nonNeg, safeUrl, normalizeInputUrl, esc, dkey, parseKey, toMin, dayOfYear, daysAgo,
+    blockDurationMin, isBlockNow, defaultBlocks, defaultState, defaultTimer, normalizeState,
+    formatPretensao, cleanJobTitle, buildMail, exportICSContent, pruneFeedHidden,
+    filterFeedJobs, filterMyJobs, timerElapsedSec, timerDisplaySec, formatTimer,
+    roadmapByTrack, uberLast7Days, renderUberChartSVG, consistencyLast14,
+    csvCell, toCSV, summarizeBackup, resolveTheme,
+    blocksFor, completion, streak, lowMoodStreak, weekSummary,
+    setState: st => { S = st; },
+    getState: () => S,
+  };
 }
-if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});

@@ -12,18 +12,23 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <a class="skip-link" href="#view">Pular para o conteúdo</a>
   <header class="top">
     <h1 id="title">Hoje</h1>
-    <span id="clock"></span>
+    <div class="top-right">
+      <button type="button" id="themeBtn" class="icon" data-action="cycletheme" title="Alternar tema" aria-label="Alternar tema">🌙</button>
+      <span id="clock"></span>
+    </div>
   </header>
-  <main id="view"></main>
-  <nav class="tabs">
-    <button data-tab="hoje" class="active"><span>☀️</span>Hoje</button>
-    <button data-tab="rotina"><span>🗓️</span>Rotina</button>
-    <button data-tab="vagas"><span>📨</span>Vagas</button>
-    <button data-tab="uber"><span>🚗</span>Uber</button>
-    <button data-tab="estudo"><span>📚</span>Estudo</button>
-    <button data-tab="eu"><span>🙂</span>Eu</button>
+  <main id="view" tabindex="-1"></main>
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+  <nav class="tabs" aria-label="Navegação principal">
+    <button type="button" data-tab="hoje" class="active" aria-current="page"><span aria-hidden="true">☀️</span>Hoje</button>
+    <button type="button" data-tab="rotina"><span aria-hidden="true">🗓️</span>Rotina</button>
+    <button type="button" data-tab="vagas"><span aria-hidden="true">📨</span>Vagas</button>
+    <button type="button" data-tab="uber"><span aria-hidden="true">🚗</span>Uber</button>
+    <button type="button" data-tab="estudo"><span aria-hidden="true">📚</span>Estudo</button>
+    <button type="button" data-tab="eu"><span aria-hidden="true">🙂</span>Eu</button>
   </nav>
   <script src="app.js"></script>
 </body>
