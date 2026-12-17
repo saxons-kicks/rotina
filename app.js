@@ -80,8 +80,13 @@ const EMAIL_VERSION = 2; // suba quando mudar o DEFAULT_EMAIL (troca o modelo sa
 const $ = (s, el = document) => el.querySelector(s);
 const pad = n => String(n).padStart(2, '0');
 const dkey = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-const parseKey = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
-const toMin = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+const isValidDateKey = k => /^\d{4}-\d{2}-\d{2}$/.test(String(k || ''));
+const parseKey = k => {
+  if (!isValidDateKey(k)) return new Date(NaN);
+  const [y, m, d] = String(k).split('-').map(Number);
+  return new Date(y, m - 1, d);
+};
+const toMin = t => { const [h, m] = String(t || '00:00').split(':').map(Number); return h * 60 + m; };
 const money = v => (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const num = v => {
   if (typeof v === 'number') return Number.isFinite(v) ? v : 0;
@@ -119,7 +124,7 @@ const normalizeInputUrl = u => {
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const dayOfYear = d => Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(d.getFullYear(), 0, 0)) / 864e5);
-const fmtDate = k => parseKey(k).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+const fmtDate = k => isValidDateKey(k) ? parseKey(k).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) : '—';
 const blockDurationMin = (start, end) => {
   const s = toMin(start), e = toMin(end);
   if (!Number.isFinite(s) || !Number.isFinite(e) || s === e) return 0;
@@ -128,14 +133,18 @@ const blockDurationMin = (start, end) => {
 const isBlockNow = (b, nm) => {
   const s = toMin(b.start), e = toMin(b.end);
   if (s === e) return false;
-  return e > s ? (nm >= s && nm < e) : (nm >= s || nm < e);
+  return e > s ? (nm >= s && nm < e) : (nm >= s);
+};
+const isOvernightSpillover = (b, nm) => {
+  const s = toMin(b.start), e = toMin(b.end);
+  return e < s && nm < e;
 };
 function weekStart(d = new Date()) { // segunda-feira
   const x = new Date(d); x.setHours(0, 0, 0, 0);
   x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x;
 }
-const inWeek = (k, ws = weekStart()) => { const d = parseKey(k); const e = new Date(ws); e.setDate(e.getDate() + 7); return d >= ws && d < e; };
-const inMonth = (k, ref = new Date()) => { const d = parseKey(k); return d.getMonth() === ref.getMonth() && d.getFullYear() === ref.getFullYear(); };
+const inWeek = (k, ws = weekStart()) => { if (!isValidDateKey(k)) return false; const d = parseKey(k); const e = new Date(ws); e.setDate(e.getDate() + 7); return d >= ws && d < e; };
+const inMonth = (k, ref = new Date()) => { if (!isValidDateKey(k)) return false; const d = parseKey(k); return d.getMonth() === ref.getMonth() && d.getFullYear() === ref.getFullYear(); };
 
 /* ---------- rotina sugerida ---------- */
 function defaultBlocks() {
@@ -176,13 +185,106 @@ function defaultBlocks() {
   ];
 }
 
+function interviewBlocks() {
+  const W = [1, 2, 3, 4, 5];
+  let i = 0; const b = (start, end, cat, title, days) => ({ id: 'ie' + (++i), start, end, cat, title, days });
+  return [
+    b('05:30', '06:00', 'deus', 'Oração e leitura da Bíblia', [0, 1, 2, 3, 4, 5]),
+    b('06:00', '08:30', 'uber', 'Uber — pico da manhã (reduzido)', W),
+    b('08:30', '09:00', 'familia', 'Café com a família', W),
+    b('09:00', '11:00', 'vagas', 'Entrevistas, follow-ups e candidaturas prioritárias', W),
+    b('11:00', '12:00', 'estudo', 'Simulado técnico (QA, API, SQL, C#, Playwright)', W),
+    b('12:00', '13:00', 'familia', 'Almoço em família', W),
+    b('13:00', '14:30', 'estudo', 'Revisão de portfólio e teste técnico', W),
+    b('14:30', '16:00', 'filha', 'Tempo com a filha + descanso', W),
+    b('16:00', '19:30', 'uber', 'Uber — pico da tarde', [1, 2, 3, 4]),
+    b('20:00', '21:00', 'esposa', 'Tempo com a esposa (sem celular)', [1, 2, 3, 4]),
+    b('21:30', '22:00', 'descanso', 'Preparar entrevistas de amanhã e dormir', [0, 1, 2, 3, 4]),
+    b('07:00', '07:30', 'deus', 'Oração e leitura', [6]),
+    b('08:30', '12:00', 'deus', 'Igreja', [6]),
+    b('12:00', '14:00', 'familia', 'Almoço em família', [6]),
+    b('18:30', '23:30', 'uber', 'Uber — noite de sábado', [6]),
+    b('07:00', '12:00', 'uber', 'Uber — domingo', [0]),
+    b('15:00', '16:30', 'vagas', 'Revisão da semana e agenda de entrevistas', [0]),
+  ];
+}
+function holidayBlocks() {
+  const ALL = [0, 1, 2, 3, 4, 5, 6];
+  let i = 0; const b = (start, end, cat, title, days) => ({ id: 'fe' + (++i), start, end, cat, title, days });
+  return [
+    b('07:00', '07:30', 'deus', 'Oração e leitura', ALL),
+    b('08:30', '09:30', 'familia', 'Café sem pressa em família', ALL),
+    b('10:00', '11:30', 'filha', 'Passeio ou brincadeira com a filha', ALL),
+    b('12:00', '14:00', 'familia', 'Almoço em família', ALL),
+    b('14:00', '16:00', 'descanso', 'Descanso', ALL),
+    b('16:30', '17:30', 'estudo', 'Leitura ou estudo leve (opcional)', ALL),
+    b('19:30', '21:00', 'esposa', 'Noite em família', ALL),
+    b('21:00', '22:00', 'lazer', 'Videogame / lazer', ALL),
+  ];
+}
+function sanitizeBlocks(list) {
+  return (Array.isArray(list) ? list : [])
+    .filter(b => b && typeof b === 'object' && typeof b.start === 'string' && typeof b.end === 'string')
+    .map(b => ({
+      ...b,
+      id: String(b.id || newId()),
+      title: String(b.title ?? ''),
+      cat: CATS[b.cat] ? b.cat : 'descanso',
+      days: [...new Set((Array.isArray(b.days) ? b.days : []).map(Number).filter(d => Number.isInteger(d) && d >= 0 && d <= 6))],
+    }));
+}
+function defaultProfiles(baseBlocks = defaultBlocks()) {
+  return {
+    padrao: { name: 'Padrão', blocks: baseBlocks.map(b => ({ ...b, days: [...b.days] })) },
+    entrevistas: { name: 'Foco em Entrevistas', blocks: interviewBlocks() },
+    feriado: { name: 'Feriado / Folga', blocks: holidayBlocks() },
+  };
+}
+function switchRoutineProfile(state, profileId) {
+  if (!state?.profiles?.[profileId]) return false;
+  if (state.activeProfile && state.profiles[state.activeProfile]) {
+    state.profiles[state.activeProfile].blocks = sanitizeBlocks(state.blocks);
+  }
+  state.activeProfile = profileId;
+  state.blocks = sanitizeBlocks(state.profiles[profileId].blocks);
+  return true;
+}
+function createRoutineProfile(state, name, cloneCurrent = true) {
+  const cleanName = String(name || '').trim().slice(0, 40);
+  if (!cleanName) return null;
+  const id = 'p_' + newId();
+  const src = cloneCurrent ? state.blocks : defaultBlocks();
+  state.profiles[id] = { name: cleanName, blocks: sanitizeBlocks(src).map(b => ({ ...b, days: [...b.days] })) };
+  switchRoutineProfile(state, id);
+  return id;
+}
+function deleteRoutineProfile(state, profileId) {
+  const ids = Object.keys(state?.profiles || {});
+  if (ids.length <= 1 || !state.profiles[profileId] || profileId === 'padrao') return false;
+  delete state.profiles[profileId];
+  if (state.activeProfile === profileId) {
+    const nextId = state.profiles.padrao ? 'padrao' : Object.keys(state.profiles)[0];
+    state.activeProfile = nextId;
+    state.blocks = sanitizeBlocks(state.profiles[nextId].blocks);
+  }
+  return true;
+}
+function syncActiveProfile() {
+  if (!S?.profiles) return;
+  if (!S.activeProfile || !S.profiles[S.activeProfile]) S.activeProfile = 'padrao';
+  if (S.profiles[S.activeProfile]) S.profiles[S.activeProfile].blocks = sanitizeBlocks(S.blocks);
+}
+
 function defaultTimer() {
   return { targetMin: 25, running: false, startedAt: null, elapsedSec: 0 };
 }
 function defaultState() {
+  const blocks = defaultBlocks();
   return {
     v: 1,
-    blocks: defaultBlocks(),
+    blocks,
+    profiles: defaultProfiles(blocks),
+    activeProfile: 'padrao',
     checks: {},        // { 'aaaa-mm-dd': { blockId: true } }
     minimal: {},       // { 'aaaa-mm-dd': true }
     mood: {},          // { 'aaaa-mm-dd': { score: 0-4, win: '', grat: '' } }
@@ -190,7 +292,7 @@ function defaultState() {
     uber: [],          // { id, date, hours, gross, costs, km }
     study: [],         // { id, date, minutes, topic }
     roadmap: DEFAULT_ROADMAP.map((t, i) => ({ id: 'r' + i, text: t, done: false })),
-    settings: { monthlyBills: 0, jobsPerDay: 3, studyWeekMin: 450, threshold: 60, salaryCLT: 0, salaryPJ: 0, phone: '', emailTemplate: DEFAULT_EMAIL, emailV: EMAIL_VERSION, theme: 'system' },
+    settings: { monthlyBills: 0, jobsPerDay: 3, studyWeekMin: 450, threshold: 60, salaryCLT: 0, salaryPJ: 0, phone: '', emailTemplate: DEFAULT_EMAIL, emailV: EMAIL_VERSION, theme: 'system', notifyBlocks: false, soundAlerts: false },
     timer: defaultTimer(),
     roadmapV: ROADMAP_VERSION,
     feedHidden: {},    // vagas do robô já tratadas { id: true }
@@ -205,29 +307,71 @@ function normalizeState(saved) {
   const st = Object.assign(base, saved);
   st.settings = Object.assign(defaultState().settings, saved.settings && typeof saved.settings === 'object' ? saved.settings : {});
   if (!['system', 'dark', 'light'].includes(st.settings.theme)) st.settings.theme = 'system';
+  st.settings.notifyBlocks = Boolean(st.settings.notifyBlocks);
+  st.settings.soundAlerts = Boolean(st.settings.soundAlerts);
   st.timer = Object.assign(defaultTimer(), saved.timer && typeof saved.timer === 'object' ? saved.timer : {});
   st.timer.targetMin = Math.max(0, Math.round(num(st.timer.targetMin)));
   st.timer.elapsedSec = Math.max(0, Math.round(num(st.timer.elapsedSec)));
   st.timer.running = Boolean(st.timer.running && Number.isFinite(st.timer.startedAt));
   if (!st.timer.running) st.timer.startedAt = null;
-  if (!Array.isArray(st.blocks)) st.blocks = defaultBlocks();
-  st.blocks = st.blocks
-    .filter(b => b && typeof b === 'object' && typeof b.start === 'string' && typeof b.end === 'string')
-    .map(b => ({
-      ...b,
-      id: String(b.id || newId()),
-      title: String(b.title ?? ''),
-      cat: CATS[b.cat] ? b.cat : 'descanso',
-      days: [...new Set((Array.isArray(b.days) ? b.days : []).map(Number).filter(d => Number.isInteger(d) && d >= 0 && d <= 6))],
-    }));
+  st.blocks = Array.isArray(st.blocks) ? sanitizeBlocks(st.blocks) : defaultBlocks();
+  const baseProfs = defaultProfiles(st.blocks);
+  if (saved.profiles && typeof saved.profiles === 'object' && !Array.isArray(saved.profiles)) {
+    const cleanProfs = {};
+    for (const [pid, p] of Object.entries(saved.profiles)) {
+      if (p && typeof p === 'object' && typeof p.name === 'string') {
+        cleanProfs[pid] = { name: p.name.trim() || pid, blocks: sanitizeBlocks(p.blocks) };
+      }
+    }
+    st.profiles = Object.keys(cleanProfs).length ? cleanProfs : baseProfs;
+  } else {
+    st.profiles = baseProfs;
+  }
+  if (!st.activeProfile || !st.profiles[st.activeProfile]) {
+    st.activeProfile = st.profiles.padrao ? 'padrao' : Object.keys(st.profiles)[0];
+  }
+  st.profiles[st.activeProfile].blocks = sanitizeBlocks(st.blocks);
   if (!st.checks || typeof st.checks !== 'object' || Array.isArray(st.checks)) st.checks = {};
   if (!st.minimal || typeof st.minimal !== 'object' || Array.isArray(st.minimal)) st.minimal = {};
   if (!st.mood || typeof st.mood !== 'object' || Array.isArray(st.mood)) st.mood = {};
   if (!st.feedHidden || typeof st.feedHidden !== 'object' || Array.isArray(st.feedHidden)) st.feedHidden = {};
-  if (!Array.isArray(st.jobs)) st.jobs = [];
-  if (!Array.isArray(st.uber)) st.uber = [];
-  if (!Array.isArray(st.study)) st.study = [];
-  if (!Array.isArray(st.roadmap)) st.roadmap = defaultState().roadmap;
+  const fallbackDate = dkey();
+  st.jobs = (Array.isArray(st.jobs) ? st.jobs : [])
+    .filter(j => j && typeof j === 'object')
+    .map(j => ({
+      id: String(j.id || newId()),
+      date: isValidDateKey(j.date) ? j.date : fallbackDate,
+      company: String(j.company ?? '').trim(),
+      role: String(j.role ?? '').trim(),
+      link: safeUrl(j.link, true),
+      status: JOB_STATUS.includes(j.status) ? j.status : 'Enviado',
+      notes: String(j.notes ?? ''),
+    }));
+  st.uber = (Array.isArray(st.uber) ? st.uber : [])
+    .filter(u => u && typeof u === 'object')
+    .map(u => ({
+      id: String(u.id || newId()),
+      date: isValidDateKey(u.date) ? u.date : fallbackDate,
+      hours: nonNeg(u.hours),
+      gross: nonNeg(u.gross),
+      costs: nonNeg(u.costs),
+      km: nonNeg(u.km),
+    }));
+  st.study = (Array.isArray(st.study) ? st.study : [])
+    .filter(s => s && typeof s === 'object')
+    .map(s => ({
+      id: String(s.id || newId()),
+      date: isValidDateKey(s.date) ? s.date : fallbackDate,
+      minutes: Math.round(nonNeg(s.minutes)),
+      topic: String(s.topic ?? '').trim(),
+    }));
+  st.roadmap = Array.isArray(st.roadmap)
+    ? st.roadmap.filter(r => r && typeof r === 'object').map(r => ({
+      id: String(r.id || newId()),
+      text: String(r.text ?? ''),
+      done: Boolean(r.done),
+    }))
+    : defaultState().roadmap;
   if ((saved.roadmapV || 1) < ROADMAP_VERSION) { // troca a trilha antiga pela nova, mantendo itens que você criou
     const mine = st.roadmap.filter(r => r && !/^r\d+$/.test(r.id));
     st.roadmap = [...DEFAULT_ROADMAP.map((t, i) => ({ id: 'r' + i, text: t, done: false })), ...mine];
@@ -334,6 +478,7 @@ async function loadFeed() {
 }
 /* ---------- follow-up e resumo semanal ---------- */
 const daysAgo = (k, ref = new Date()) => {
+  if (!isValidDateKey(k)) return 0;
   const a = Date.UTC(ref.getFullYear(), ref.getMonth(), ref.getDate());
   const [y, m, d] = k.split('-').map(Number);
   return Math.floor((a - Date.UTC(y, m - 1, d)) / 864e5);
@@ -455,18 +600,148 @@ function formatTimer(sec) {
   return h > 0 ? `${pad(h)}:${pad(m)}:${pad(r)}` : `${pad(m)}:${pad(r)}`;
 }
 
+function roadmapTag(text) {
+  const m = String(text || '').match(/^\[([^\]]+)\]/);
+  const rawTag = m ? m[1].trim() : 'Outros';
+  return /^PROJETO/i.test(rawTag) ? 'Projetos' : rawTag;
+}
 function roadmapByTrack(roadmap = []) {
   const map = new Map();
   for (const r of roadmap) {
-    const m = String(r.text || '').match(/^\[([^\]]+)\]/);
-    const rawTag = m ? m[1].trim() : 'Outros';
-    const tag = /^PROJETO/i.test(rawTag) ? 'Projetos' : rawTag;
+    const tag = roadmapTag(r.text);
     const cur = map.get(tag) || { tag, done: 0, total: 0 };
     cur.total++;
     if (r.done) cur.done++;
     map.set(tag, cur);
   }
   return [...map.values()].map(x => ({ ...x, pct: Math.round(x.done / Math.max(1, x.total) * 100) }));
+}
+function filterRoadmap(roadmap = [], { status = 'all', tag = 'all' } = {}) {
+  return roadmap.filter(r => {
+    if (status === 'pending' && r.done) return false;
+    if (status === 'done' && !r.done) return false;
+    if (tag !== 'all' && roadmapTag(r.text) !== tag) return false;
+    return true;
+  });
+}
+
+function jobFunnel(jobs = []) {
+  const counts = Object.fromEntries(JOB_STATUS.map(s => [s, 0]));
+  for (const j of jobs) {
+    if (counts[j.status] !== undefined) counts[j.status]++;
+  }
+  const total = jobs.length;
+  const responded = counts['Em análise'] + counts['Entrevista'] + counts['Teste técnico'] + counts['Proposta'] + counts['Recusado'];
+  const interviews = counts['Entrevista'] + counts['Teste técnico'] + counts['Proposta'];
+  return {
+    total,
+    counts,
+    responded,
+    interviews,
+    responseRate: total ? Math.round(responded / total * 100) : 0,
+    interviewRate: total ? Math.round(interviews / total * 100) : 0,
+    stages: JOB_STATUS.map(status => ({ status, count: counts[status], pct: total ? Math.round(counts[status] / total * 100) : 0 })),
+  };
+}
+
+function dueBlockNotifications(blocks = [], checks = {}, minimal = {}, now = new Date(), alreadyNotified = new Set()) {
+  const k = dkey(now);
+  const dow = now.getDay();
+  const nm = now.getHours() * 60 + now.getMinutes();
+  const dayChecks = checks[k] || {};
+  let list = blocks.filter(b => Array.isArray(b.days) && b.days.includes(dow));
+  if (minimal[k]) list = list.filter(b => ESSENTIAL.includes(b.cat));
+  return list.filter(b => {
+    if (dayChecks[b.id]) return false;
+    if (alreadyNotified.has(`${k}:${b.id}`)) return false;
+    const diff = nm - toMin(b.start);
+    return diff >= 0 && diff <= 1;
+  });
+}
+
+function monthReport(state = S, refDate = new Date()) {
+  const sum = (arr, f) => arr.reduce((a, x) => a + num(x[f]), 0);
+  const monthLabel = refDate.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+  const mJobs = (state.jobs || []).filter(j => inMonth(j.date, refDate));
+  const funnel = jobFunnel(mJobs);
+  const mUber = (state.uber || []).filter(u => inMonth(u.date, refDate));
+  const uberGross = sum(mUber, 'gross'), uberCosts = sum(mUber, 'costs'), uberNet = uberGross - uberCosts;
+  const uberHours = sum(mUber, 'hours'), uberKm = sum(mUber, 'km');
+  const mStudy = (state.study || []).filter(s => inMonth(s.date, refDate));
+  const studyMinutes = sum(mStudy, 'minutes');
+  const year = refDate.getFullYear(), month = refDate.getMonth(), maxDay = refDate.getDate();
+  const prevS = S;
+  S = state;
+  const comps = [];
+  for (let day = 1; day <= maxDay; day++) {
+    const dk = dkey(new Date(year, month, day));
+    if (state.checks?.[dk] && Object.keys(state.checks[dk]).length) {
+      const c = completion(dk);
+      if (c !== null) comps.push(c);
+    }
+  }
+  const streakCount = streak();
+  S = prevS;
+  const roadmap = state.roadmap || [];
+  return {
+    monthLabel,
+    generatedAt: refDate.toLocaleDateString('pt-BR'),
+    daysLogged: comps.length,
+    routineAvg: comps.length ? Math.round(comps.reduce((a, b) => a + b, 0) / comps.length * 100) : 0,
+    streakCount,
+    jobsTotal: mJobs.length,
+    jobsFunnel: funnel,
+    uberDays: mUber.length,
+    uberGross,
+    uberCosts,
+    uberNet,
+    uberHours,
+    uberKm,
+    uberPerHour: uberHours ? uberNet / uberHours : 0,
+    uberPerKm: uberKm ? uberNet / uberKm : 0,
+    studySessions: mStudy.length,
+    studyMinutes,
+    roadmapDone: roadmap.filter(r => r.done).length,
+    roadmapTotal: roadmap.length,
+  };
+}
+
+function renderMonthlyReportHTML(r) {
+  const stageRows = r.jobsFunnel.stages
+    .filter(s => s.count > 0)
+    .map(s => `<tr><td>${esc(s.status)}</td><td>${s.count}</td><td>${s.pct}%</td></tr>`)
+    .join('') || '<tr><td colspan="3">Nenhuma candidatura registrada neste mês.</td></tr>';
+  return `
+  <div class="print-header">
+    <h1>Relatório Mensal — Rotina</h1>
+    <div class="print-muted">Período: ${esc(r.monthLabel)} · Gerado em ${esc(r.generatedAt)}</div>
+  </div>
+  <div class="print-grid">
+    <div class="print-box">
+      <h2>Rotina e Consistência</h2>
+      <div>Média cumprida: <b>${r.routineAvg}%</b> (${r.daysLogged} dia(s) com marcações)</div>
+      <div>Sequência atual: <b>${r.streakCount} dia(s)</b></div>
+    </div>
+    <div class="print-box">
+      <h2>Estudo e Trilha</h2>
+      <div>Total no mês: <b>${r.studyMinutes} min</b> (${(r.studyMinutes / 60).toFixed(1).replace('.0', '')}h) em ${r.studySessions} sessão(ões)</div>
+      <div>Trilha QE + Dev + IA: <b>${r.roadmapDone}/${r.roadmapTotal}</b> concluídos</div>
+    </div>
+    <div class="print-box">
+      <h2>Uber — Financeiro do Mês</h2>
+      <div>Dias rodados: <b>${r.uberDays}</b> · ${r.uberHours.toFixed(1).replace('.0', '')}h · ${Math.round(r.uberKm)} km</div>
+      <div>Bruto: <b>${money(r.uberGross)}</b> · Gastos: <b>${money(r.uberCosts)}</b></div>
+      <div>Líquido: <b>${money(r.uberNet)}</b> (${r.uberHours ? money(r.uberPerHour) + '/h' : '—'} · ${r.uberKm ? money(r.uberPerKm) + '/km' : '—'})</div>
+    </div>
+    <div class="print-box">
+      <h2>Candidaturas (${r.jobsTotal})</h2>
+      <div>Taxa de retorno: <b>${r.jobsFunnel.responseRate}%</b> · Em entrevista+: <b>${r.jobsFunnel.interviews}</b></div>
+      <table class="print-table">
+        <thead><tr><th>Status</th><th>Qtd</th><th>%</th></tr></thead>
+        <tbody>${stageRows}</tbody>
+      </table>
+    </div>
+  </div>`;
 }
 
 function uberLast7Days(records = [], refDate = new Date()) {
@@ -558,9 +833,12 @@ let feedSrc = 'all';
 let showAllFeed = false;
 let jobsQuery = '';
 let jobsStatus = 'all';
+let roadFilterStatus = 'all';
+let roadFilterTag = 'all';
 let showAllUber = false;
 let showAllStudy = false;
 let updateReady = false;
+const notifiedBlocks = new Set();
 
 function renderFeedListHtml() {
   const filtered = filterFeedJobs(feed?.jobs || [], S.feedHidden, { query: feedQuery, fit: feedFit, src: feedSrc });
@@ -705,6 +983,8 @@ const views = {
   },
 
   rotina() {
+    const profiles = Object.entries(S.profiles || defaultProfiles(S.blocks));
+    const activeId = S.activeProfile || 'padrao';
     const l = S.blocks.filter(b => b.days.includes(rotinaDay)).sort((a, b) => toMin(a.start) - toMin(b.start));
     const e = editing === 'new' ? { id: 'new', start: '08:00', end: '09:00', cat: 'estudo', title: '', days: [rotinaDay] }
       : S.blocks.find(b => b.id === editing);
@@ -714,6 +994,16 @@ const views = {
       hours[catKey] = (hours[catKey] || 0) + blockDurationMin(b.start, b.end) / 60;
     });
     return `
+    <div class="card">
+      <div class="row between" style="margin-bottom:8px">
+        <h2 style="margin:0">Perfil de rotina</h2>
+        <div class="row">
+          <button type="button" class="btn sm" data-action="newprofile">+ Perfil</button>
+          ${activeId !== 'padrao' ? `<button type="button" class="btn sm danger" data-action="delprofile" data-id="${esc(activeId)}">Excluir</button>` : ''}
+        </div>
+      </div>
+      <div class="chips" style="margin-bottom:0">${profiles.map(([pid, p]) => `<button type="button" class="chip ${pid === activeId ? 'on' : ''}" data-action="switchprofile" data-id="${esc(pid)}" aria-pressed="${pid === activeId}">${esc(p.name)}</button>`).join('')}</div>
+    </div>
     <div class="chips">${DAYS.map((d, i) => `<button type="button" class="chip ${i === rotinaDay ? 'on' : ''}" data-action="rday" data-v="${i}" aria-pressed="${i === rotinaDay}">${d}</button>`).join('')}</div>
     ${e ? `
     <form class="card" data-form="block">
@@ -757,6 +1047,7 @@ const views = {
     const k = dkey(), ws = weekStart();
     const week = S.jobs.filter(j => inWeek(j.date, ws)).length;
     const active = S.jobs.filter(j => ['Entrevista', 'Teste técnico', 'Proposta'].includes(j.status)).length;
+    const funnel = jobFunnel(S.jobs);
     const sources = [...new Set((feed?.jobs || []).map(j => j.src).filter(Boolean))].sort();
     const hiddenCount = Object.keys(S.feedHidden || {}).length;
     const ej = editingJob ? S.jobs.find(j => j.id === editingJob) : null;
@@ -766,6 +1057,20 @@ const views = {
       <div class="stat"><b>${week}</b><small>nesta semana</small></div>
       <div class="stat"><b>${active}</b><small>em processo</small></div>
     </div>
+    ${funnel.total ? `
+    <div class="card" style="margin-top:12px">
+      <div class="row between">
+        <h2 style="margin:0">📊 Funil de candidaturas</h2>
+        <span class="muted small">Retorno: <b>${funnel.responseRate}%</b> · Entrevistas+: <b>${funnel.interviews}</b></span>
+      </div>
+      <div class="funnel">
+        ${funnel.stages.filter(st => st.count > 0).map(st => `<button type="button" class="funnel-row" data-action="filterstatus" data-v="${esc(st.status)}" title="Filtrar por ${esc(st.status)}">
+          <span class="funnel-label">${esc(st.status)}</span>
+          <div class="bar" style="flex:1"><i style="width:${st.pct}%;background:${['Entrevista', 'Teste técnico', 'Proposta'].includes(st.status) ? 'var(--ok)' : st.status === 'Recusado' ? 'var(--bad)' : 'var(--accent)'}"></i></div>
+          <span class="funnel-count">${st.count}</span>
+        </button>`).join('')}
+      </div>
+    </div>` : ''}
     <div class="card" id="mail-card" style="margin-top:12px">
       <h2>📧 Vaga que pede currículo por e-mail</h2>
       <p class="muted small">Viu um post no LinkedIn com "envie o CV para…"? Cole o texto aqui. O app acha o e-mail, o assunto e a vaga, e monta a mensagem com a sua pretensão.</p>
@@ -960,18 +1265,22 @@ const views = {
     </form>
     <div class="card">
       <h2>Trilha Quality Engineer + Dev + IA (${done}/${S.roadmap.length})</h2>
-      <p class="muted small">QA continua sendo a sua base: cada fase mistura [QA], [Dev] (C#/.NET com o Balta) e [IA]. Siga na ordem e publique os projetos no GitHub.</p>
-      ${tracks.length ? `<div style="margin-bottom:10px">${tracks.map(tr => `<div class="row" style="gap:8px;margin-bottom:4px">
+      <p class="muted small">QA continua sendo a sua base: cada fase mistura [QA], [Dev] (C#/.NET com o Balta) e [IA]. Toque em uma área para filtrar.</p>
+      ${tracks.length ? `<div style="margin-bottom:10px">${tracks.map(tr => `<button type="button" class="funnel-row" data-action="roadtag" data-v="${esc(tr.tag)}" aria-pressed="${roadFilterTag === tr.tag}">
         <span class="small" style="width:76px"><b>${esc(tr.tag)}</b></span>
-        <div class="bar" style="flex:1"><i style="width:${tr.pct}%"></i></div>
+        <div class="bar" style="flex:1"><i style="width:${tr.pct}%;background:${roadFilterTag === tr.tag ? 'var(--accent)' : 'var(--ok)'}"></i></div>
         <span class="muted small" style="width:42px;text-align:right">${tr.done}/${tr.total}</span>
-      </div>`).join('')}</div>` : ''}
-      ${S.roadmap.map(r => `
+      </button>`).join('')}</div>` : ''}
+      <div class="chips">
+        ${[['all', 'Todos'], ['pending', 'Pendentes'], ['done', 'Concluídos']].map(([val, lbl]) => `<button type="button" class="chip ${roadFilterStatus === val ? 'on' : ''}" data-action="roadstatus" data-v="${val}">${lbl}</button>`).join('')}
+        ${roadFilterTag !== 'all' ? `<button type="button" class="chip on" data-action="roadtag" data-v="all">${esc(roadFilterTag)} ✕</button>` : ''}
+      </div>
+      ${filterRoadmap(S.roadmap, { status: roadFilterStatus, tag: roadFilterTag }).map(r => `
         <div class="check-item ${r.done ? 'done' : ''}">
           <input type="checkbox" data-change="road" data-id="${esc(r.id)}" aria-label="${esc(r.text)}" ${r.done ? 'checked' : ''}>
           <span style="flex:1">${esc(r.text)}</span>
           <button class="icon" data-action="delroad" data-id="${esc(r.id)}" title="Remover item da trilha" aria-label="Remover item da trilha">✕</button>
-        </div>`).join('')}
+        </div>`).join('') || '<p class="muted small">Nenhum item neste filtro.</p>'}
       <form class="row" data-form="road" style="margin-top:8px; flex-wrap:nowrap">
         <input name="text" placeholder="Adicionar item à trilha" required>
         <button class="btn" type="submit" aria-label="Adicionar item">+</button>
@@ -1043,15 +1352,24 @@ const views = {
       <button class="btn primary full" type="submit">Salvar metas</button>
     </form>
     <div class="card">
-      <h2>💾 Backup</h2>
+      <h2>🔔 Lembretes locais e som</h2>
+      <p class="muted small">Avisa o início dos blocos e o fim do timer enquanto o app estiver aberto (100% offline, opcional).</p>
+      <div class="grid2">
+        <button type="button" class="btn ${S.settings.notifyBlocks ? 'primary' : ''}" data-action="togglenotify">${S.settings.notifyBlocks ? '✓ Notificações ativas' : 'Ativar notificações'}</button>
+        <button type="button" class="btn ${S.settings.soundAlerts ? 'primary' : ''}" data-action="togglesound">${S.settings.soundAlerts ? '🔊 Som ligado' : '🔇 Som desligado'}</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>💾 Backup e relatório</h2>
       <p class="muted small">Os dados ficam só neste aparelho. Faça backup toda semana (mande o arquivo para seu e-mail ou Drive). ${bk === null ? 'Nenhum backup feito ainda.' : `Último: há ${bk} dia(s).`}</p>
       <div class="grid2">
         <button class="btn" data-action="export">Exportar backup</button>
         <button class="btn" data-action="import">Importar backup</button>
       </div>
+      <button class="btn full" style="margin-top:8px" data-action="printreport">🖨️ Relatório do mês (PDF)</button>
       <input type="file" id="importFile" accept="application/json,.json" class="hidden">
     </div>
-    <p class="muted small" style="text-align:center">Rotina · funciona offline · feito para recomeçar 💪</p>`;
+    <p class="muted small" style="text-align:center">Rotina · funciona offline · atalhos 1–6 e / · feito para recomeçar 💪</p>`;
   },
 };
 
@@ -1090,9 +1408,50 @@ function showToast(message, undoFn = null) {
   toastTimer = setTimeout(() => { el.classList.add('hidden'); undoHandler = null; }, undoHandler ? 6500 : 4000);
 }
 
+function playChime() {
+  try {
+    const AudioCtx = typeof AudioContext !== 'undefined' ? AudioContext : (typeof webkitAudioContext !== 'undefined' ? webkitAudioContext : null);
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const now = ctx.currentTime;
+    for (const [freq, start] of [[523.25, 0], [659.25, 0.14]]) {
+      const osc = ctx.createOscillator(), gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now + start);
+      gain.gain.setValueAtTime(0.08, now + start);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + start + 0.25);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(now + start); osc.stop(now + start + 0.26);
+    }
+    setTimeout(() => ctx.close().catch(() => {}), 600);
+  } catch { /* áudio indisponível */ }
+}
+function sendLocalNotification(title, body) {
+  if (S?.settings?.soundAlerts) playChime();
+  if (!S?.settings?.notifyBlocks) return;
+  try {
+    if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+      new Notification(title, { body, icon: 'icon-192.png' });
+    }
+  } catch { /* navegador sem Notification API */ }
+}
+function printMonthlyReport() {
+  const area = $('#printArea');
+  if (!area) return;
+  area.innerHTML = renderMonthlyReportHTML(monthReport(S));
+  if (typeof window !== 'undefined' && typeof window.print === 'function') window.print();
+}
+function updateNetBadge() {
+  const badge = $('#netBadge');
+  if (!badge || typeof navigator === 'undefined') return;
+  badge.classList.toggle('hidden', navigator.onLine !== false);
+}
+
 const TITLES = { hoje: 'Hoje', rotina: 'Rotina', vagas: 'Vagas', uber: 'Uber', estudo: 'Estudo', eu: 'Eu' };
+const TAB_ORDER = ['hoje', 'rotina', 'vagas', 'uber', 'estudo', 'eu'];
 function render() {
   applyTheme();
+  updateNetBadge();
   $('#view').innerHTML = views[tab]();
   $('#title').textContent = TITLES[tab];
   document.querySelectorAll('.tabs button').forEach(b => {
@@ -1202,11 +1561,33 @@ function initBrowser() {
     const mq = matchMedia('(prefers-color-scheme: light)');
     mq.addEventListener?.('change', () => { if ((S?.settings?.theme || 'system') === 'system') applyTheme(); });
   }
+  if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    window.addEventListener('online', () => { updateNetBadge(); showToast('Conexão restabelecida.'); });
+    window.addEventListener('offline', () => { updateNetBadge(); showToast('Modo offline ativo.'); });
+  }
 
   document.addEventListener('keydown', e => {
+    const tag = e.target?.tagName || '';
+    const inField = ['INPUT', 'TEXTAREA', 'SELECT'].includes(tag) || e.target?.isContentEditable;
+    if (!inField && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      if (e.key >= '1' && e.key <= '6') {
+        const nextTab = TAB_ORDER[Number(e.key) - 1];
+        if (nextTab && nextTab !== tab) {
+          tab = nextTab; editing = null; editingJob = null; editingUber = null; editingStudy = null;
+          render(); scrollTo(0, 0);
+        }
+        return;
+      }
+      if (e.key === '/') {
+        e.preventDefault();
+        if (tab !== 'vagas') { tab = 'vagas'; render(); }
+        $('[data-filter="feedQuery"]')?.focus();
+        return;
+      }
+    }
     if (e.key !== 'Enter' && e.key !== ' ') return;
     const t = e.target.closest('[role="button"]');
-    if (!t || ['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON', 'A'].includes(e.target.tagName)) return;
+    if (!t || ['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON', 'A'].includes(tag)) return;
     e.preventDefault();
     t.click();
   });
@@ -1235,6 +1616,67 @@ function initBrowser() {
         if (tab === 'eu') render();
         return;
       }
+      case 'switchprofile': {
+        if (switchRoutineProfile(S, id)) {
+          editing = null;
+          save(); render();
+          showToast(`Perfil ativo: ${S.profiles[id].name}`);
+        }
+        return;
+      }
+      case 'newprofile': {
+        const name = typeof prompt === 'function' ? prompt('Nome do novo perfil de rotina (cópia do atual):', 'Semana intensa') : '';
+        if (!name || !name.trim()) return;
+        const pid = createRoutineProfile(S, name, true);
+        if (pid) { editing = null; save(); render(); showToast(`Perfil "${S.profiles[pid].name}" criado.`); }
+        return;
+      }
+      case 'delprofile': {
+        if (id === 'padrao' || !confirm(`Excluir o perfil "${S.profiles?.[id]?.name || id}"?`)) return;
+        if (deleteRoutineProfile(S, id)) { editing = null; save(); render(); showToast('Perfil excluído.'); }
+        return;
+      }
+      case 'togglenotify': {
+        if (S.settings.notifyBlocks) {
+          S.settings.notifyBlocks = false;
+          save(); render(); showToast('Notificações locais desativadas.');
+          return;
+        }
+        if (typeof Notification === 'undefined') {
+          showToast('Este navegador não suporta notificações locais.');
+          return;
+        }
+        if (Notification.permission === 'granted') {
+          S.settings.notifyBlocks = true;
+          save(); render(); showToast('Notificações locais ativadas!');
+          return;
+        }
+        Notification.requestPermission().then(perm => {
+          if (perm === 'granted') {
+            S.settings.notifyBlocks = true;
+            save(); render(); showToast('Notificações locais ativadas!');
+          } else {
+            showToast('Permissão de notificação negada no navegador.');
+          }
+        }).catch(() => showToast('Não foi possível pedir permissão de notificação.'));
+        return;
+      }
+      case 'togglesound': {
+        S.settings.soundAlerts = !S.settings.soundAlerts;
+        if (S.settings.soundAlerts) playChime();
+        save(); render();
+        showToast(S.settings.soundAlerts ? 'Som de alerta ligado.' : 'Som de alerta desligado.');
+        return;
+      }
+      case 'printreport': printMonthlyReport(); return;
+      case 'filterstatus': {
+        jobsStatus = jobsStatus === t.dataset.v ? 'all' : t.dataset.v;
+        render();
+        $('#jobs-list')?.scrollIntoView({ behavior: 'smooth' });
+        return;
+      }
+      case 'roadstatus': roadFilterStatus = t.dataset.v || 'all'; render(); return;
+      case 'roadtag': roadFilterTag = roadFilterTag === t.dataset.v ? 'all' : (t.dataset.v || 'all'); render(); return;
       case 'check': { const c = S.checks[k] = S.checks[k] || {}; c[id] = !c[id]; if (!c[id]) delete c[id]; break; }
       case 'minimal': S.minimal[k] = !S.minimal[k]; if (!S.minimal[k]) delete S.minimal[k]; break;
       case 'mood': moodOf(k).score = Number(t.dataset.v); break;
@@ -1242,8 +1684,8 @@ function initBrowser() {
       case 'edit': editing = id; scrollTo(0, 0); break;
       case 'newblock': editing = 'new'; scrollTo(0, 0); break;
       case 'cancel': editing = null; break;
-      case 'delblock': if (!confirm('Excluir este bloco de todos os dias?')) return; S.blocks = S.blocks.filter(b => b.id !== id); editing = null; break;
-      case 'resetroutine': if (!confirm('Substituir sua rotina pela sugerida? (vagas, Uber e estudo não são apagados)')) return; S.blocks = defaultBlocks(); break;
+      case 'delblock': if (!confirm('Excluir este bloco de todos os dias?')) return; S.blocks = S.blocks.filter(b => b.id !== id); syncActiveProfile(); editing = null; break;
+      case 'resetroutine': if (!confirm('Substituir o perfil atual pela rotina sugerida? (vagas, Uber e estudo não são apagados)')) return; S.blocks = defaultBlocks(); syncActiveProfile(); break;
       case 'editjob': editingJob = id; render(); document.querySelector('[data-form="job"]')?.scrollIntoView({ behavior: 'smooth' }); return;
       case 'canceljob': editingJob = null; break;
       case 'deljob': {
@@ -1297,6 +1739,7 @@ function initBrowser() {
           tm.running = false;
           tm.startedAt = null;
         } else {
+          if (tm.targetMin > 0 && timerElapsedSec(tm) >= tm.targetMin * 60) tm.elapsedSec = 0;
           tm.running = true;
           tm.startedAt = Date.now();
         }
@@ -1336,6 +1779,7 @@ function initBrowser() {
         const j = (feed?.jobs || []).find(x => x.id === id);
         if (!j?.applyEmail) return;
         mailDraft = buildMail(`${j.title}\n${j.applyEmail}${j.askSalary ? '\npretensão' : ''}`);
+        mailDraft.feedId = j.id;
         render();
         $('#mail-card')?.scrollIntoView({ behavior: 'smooth' });
         return;
@@ -1358,6 +1802,7 @@ function initBrowser() {
         if (!mailDraft?.to) return;
         location.href = `mailto:${mailDraft.to}?subject=${encodeURIComponent(mailDraft.subject)}&body=${encodeURIComponent(mailDraft.body)}`;
         S.jobs.push({ id: newId(), date: k, company: mailDraft.company || mailDraft.to, role: mailDraft.vaga, link: 'mailto:' + mailDraft.to, status: 'Enviado', notes: 'por e-mail' });
+        if (mailDraft.feedId) S.feedHidden[mailDraft.feedId] = true;
         mailDraft = null; break;
       }
       case 'mailcopy':
@@ -1414,6 +1859,7 @@ function initBrowser() {
         const target = S.blocks.find(b => b.id === editing);
         if (target) Object.assign(target, data);
       }
+      syncActiveProfile();
       editing = null;
     } else if (kind === 'mailparse') {
       mailDraft = v.post.trim() ? buildMail(v.post) : null;
@@ -1481,7 +1927,9 @@ function initBrowser() {
         S.timer.startedAt = null;
         save();
         if (tab === 'estudo') render();
-        showToast(`Tempo de foco (${S.timer.targetMin} min) concluído!`);
+        const msg = `Tempo de foco (${S.timer.targetMin} min) concluído!`;
+        showToast(msg);
+        sendLocalNotification('Rotina — Timer de estudo', msg);
       }
     }
     const m = n.getHours() * 60 + n.getMinutes();
@@ -1489,6 +1937,13 @@ function initBrowser() {
     const dayChanged = today !== lastDay;
     if (m !== lastMin || dayChanged) {
       lastMin = m;
+      if (S?.settings?.notifyBlocks || S?.settings?.soundAlerts) {
+        for (const b of dueBlockNotifications(S.blocks, S.checks, S.minimal, n, notifiedBlocks)) {
+          notifiedBlocks.add(`${today}:${b.id}`);
+          const cat = CATS[b.cat] || CATS.descanso;
+          sendLocalNotification(`${cat.i} ${b.title}`, `${b.start}–${b.end} · Hora de começar este bloco.`);
+        }
+      }
       const typing = document.activeElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName);
       if ((tab === 'hoje' || dayChanged) && !typing) {
         lastDay = today;
@@ -1526,11 +1981,14 @@ if (typeof document !== 'undefined') {
 } else if (typeof module !== 'undefined' && module.exports) {
   S = defaultState();
   module.exports = {
-    num, nonNeg, safeUrl, normalizeInputUrl, esc, dkey, parseKey, toMin, dayOfYear, daysAgo,
-    blockDurationMin, isBlockNow, defaultBlocks, defaultState, defaultTimer, normalizeState,
+    num, nonNeg, safeUrl, normalizeInputUrl, esc, dkey, isValidDateKey, parseKey, toMin, dayOfYear, daysAgo, fmtDate,
+    blockDurationMin, isBlockNow, isOvernightSpillover, defaultBlocks, defaultProfiles,
+    switchRoutineProfile, createRoutineProfile, deleteRoutineProfile,
+    defaultState, defaultTimer, normalizeState,
     formatPretensao, cleanJobTitle, buildMail, exportICSContent, pruneFeedHidden,
-    filterFeedJobs, filterMyJobs, timerElapsedSec, timerDisplaySec, formatTimer,
-    roadmapByTrack, uberLast7Days, renderUberChartSVG, consistencyLast14,
+    filterFeedJobs, filterMyJobs, jobFunnel, timerElapsedSec, timerDisplaySec, formatTimer,
+    roadmapTag, roadmapByTrack, filterRoadmap, uberLast7Days, renderUberChartSVG, consistencyLast14,
+    dueBlockNotifications, monthReport, renderMonthlyReportHTML,
     csvCell, toCSV, summarizeBackup, resolveTheme,
     blocksFor, completion, streak, lowMoodStreak, weekSummary,
     setState: st => { S = st; },

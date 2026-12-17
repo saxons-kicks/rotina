@@ -278,6 +278,42 @@ export function mailto(j) {
   return `${APP_URL}?${q}`;
 }
 
+export function titleCompanyKey(j) {
+  const co = slugify(j?.company || '');
+  const ti = slugify(j?.title || '');
+  return co && ti ? `${co}::${ti}` : '';
+}
+
+function richness(j) {
+  return (j.score ?? 0) * 10 + (j.skills?.length || 0) * 2 + (j.applyEmail ? 3 : 0) + (j.contract ? 1 : 0);
+}
+
+export function dedupeByTitleCompany(list) {
+  const out = [];
+  const byTc = new Map();
+  for (const j of list) {
+    const tc = titleCompanyKey(j);
+    if (!tc) { out.push(j); continue; }
+    const existing = byTc.get(tc);
+    if (!existing) {
+      byTc.set(tc, j);
+      out.push(j);
+      continue;
+    }
+    const winner = richness(j) > richness(existing) ? j : existing;
+    const loser = winner === j ? existing : j;
+    const merged = {
+      ...winner,
+      notified: Boolean(winner.notified || loser.notified),
+      firstSeen: [winner.firstSeen, loser.firstSeen].filter(Boolean).sort()[0] || winner.firstSeen,
+    };
+    byTc.set(tc, merged);
+    const idx = out.indexOf(existing);
+    if (idx !== -1) out[idx] = merged;
+  }
+  return out;
+}
+
 async function main() {
   const now = new Date();
   const DIGEST = process.env.DIGEST === 'true';
@@ -312,9 +348,10 @@ async function main() {
     const key = normalizeJobKey(j.url);
     if (!byKey.has(key) && (now - new Date(j.firstSeen)) / 864e5 < KEEP_DAYS) byKey.set(key, j);
   }
-  const jobs = [...byKey.values()]
-    .filter(j => (now - new Date(j.firstSeen)) / 864e5 < KEEP_DAYS && isSafeHttpUrl(j.url) && goodTitle(j.title) && !COMPANY_BAD.test(j.company || ''))
-    .sort((a, b) => (b.score ?? 0) - (a.score ?? 0) || b.firstSeen.localeCompare(a.firstSeen));
+  const jobs = dedupeByTitleCompany(
+    [...byKey.values()]
+      .filter(j => (now - new Date(j.firstSeen)) / 864e5 < KEEP_DAYS && isSafeHttpUrl(j.url) && goodTitle(j.title) && !COMPANY_BAD.test(j.company || '')),
+  ).sort((a, b) => (b.score ?? 0) - (a.score ?? 0) || b.firstSeen.localeCompare(a.firstSeen));
 
   // Ranking de mercado: em quantas vagas (dos últimos KEEP_DAYS dias) cada tecnologia aparece.
   const withTech = jobs.filter(j => j.tech);
@@ -351,7 +388,15 @@ async function main() {
     }
   }
 
-  writeFileSync('vagas.json', JSON.stringify({ updatedAt: now.toISOString(), sources: report, market, jobs }, null, 1));
+  const failedCount = report.filter(line => line.includes(': ERRO ')).length;
+  const stats = {
+    total: jobs.length,
+    highFit: jobs.filter(j => (j.score ?? 0) >= 10).length,
+    withEmail: jobs.filter(j => Boolean(j.applyEmail)).length,
+    sourcesOk: report.length - failedCount,
+    sourcesFailed: failedCount,
+  };
+  writeFileSync('vagas.json', JSON.stringify({ updatedAt: now.toISOString(), stats, sources: report, market, jobs }, null, 1));
   console.log(report.join('\n'));
   console.log(`total: ${jobs.length} | resumo: ${DIGEST ? 'sim' : 'não'}`);
 }

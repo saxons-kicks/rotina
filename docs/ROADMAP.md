@@ -21,9 +21,20 @@ Este documento concentra as correções concluídas e o backlog priorizado do **
 - [x] **RT-010** Refinar robô de vagas (`scripts/vagas.mjs`): eliminar falso positivo do verbo `"ia"` na detecção de `IA / LLM`, ampliar cobertura de `remotive` (`category=qa` e `Remote` isolado) e adicionar relatório de saúde das fontes no resumo diário.
 - [x] **RT-011** Suíte de testes abrangente (`tests/rotina.test.mjs`) cobrindo lógica pura, segurança/CSV, contraste WCAG nos dois temas, privacidade do repositório e renderização DOM das 6 abas.
 
+### Fase 3 — Perfis, lembretes, relatório PDF, funil e robustez (`rotina-v10`)
+- [x] **RT-012** Lembretes locais opcionais via Web Notification API + bip suave via Web Audio API (opt-in, sem dependências) para início de blocos da rotina e conclusão do Timer de Estudo (inspiração: `PeonPing/peon-ping`).
+- [x] **RT-013** Múltiplos perfis de rotina na aba **Rotina** (`Padrão`, `Foco em Entrevistas`, `Feriado / Folga` + criar/duplicar/excluir perfis personalizados) alternáveis em um toque mantendo compatibilidade com `S.blocks` e `.ics`.
+- [x] **RT-014** Relatório mensal consolidado imprimível em PDF (`@media print`) na aba **Eu**, reunindo rotina, funil de candidaturas, Uber (bruto/gastos/líquido/h/km) e estudo (inspiração: `Stirling-Tools/Stirling-PDF`, `storytold/pdfcraft`).
+- [x] **RT-016** Corrigir bugs de borda descobertos na revisão: destaque indevido de blocos noturnos antes do horário (`isBlockNow`), loop ao retomar Pomodoro já concluído, sanitização item-a-item de `jobs`/`uber`/`study`/`roadmap` + datas inválidas em `normalizeState()`/`parseKey()`, e ocultação automática da vaga do feed após `mailopen`.
+- [x] **RT-017** Funil visual de candidaturas (pipeline por status + taxa de resposta + filtro por clique) na aba **Vagas** (inspiração: `BloopAI/vibe-kanban`).
+- [x] **RT-018** Filtros por status (`Todos`, `Pendentes`, `Concluídos`) e por trilha (`[QA]`, `[Dev]`, `[IA]`, `[Projetos]`, `[Inglês]`) na aba **Estudo** (inspiração: `jwasham/coding-interview-university`).
+- [x] **RT-019** Indicador de status `Offline` no topo (`online`/`offline`) e atalhos de teclado globais (`1`–`6` para abas, `/` para focar busca em Vagas).
+- [x] **RT-020** Deduplicação secundária por `(título + empresa)` normalizados em `scripts/vagas.mjs` (mantendo a entrada mais completa entre fontes) + bloco `stats` no `vagas.json`.
+- [x] **RT-021** Expansão da suíte de testes (`tests/rotina.test.mjs`) com 26 testes cobrindo regressões da Fase 3, oracle de contraste WCAG AA (claro/escuro), privacidade, simulação DOM das 6 abas e smoke test HTTP local.
+
 ## Next
 
-- [ ] **RT-012** Adicionar lembretes locais opcionais via Web Notification API (quando o app estiver aberto) para avisar o início do próximo bloco sem depender exclusivamente do Google Agenda.
-- [ ] **RT-013** Permitir múltiplos perfis de rotina (ex.: "Semana normal", "Semana de entrevistas", "Feriado") alternáveis em um toque na aba Rotina.
-- [ ] **RT-014** Criar folha de estilo `@media print` dedicada para exportar/imprimir relatório mensal consolidado (rotina, candidaturas, Uber e estudo) em PDF direto do navegador.
 - [ ] **RT-015** Adicionar suíte E2E opcional com Playwright (`microsoft/playwright`) para validar fluxos interativos em viewport mobile (`390x844`) e desktop (`1280x800`) no CI.
+- [ ] **RT-022** Permitir importar/exportar apenas perfis de rotina isolados (`.json` leve) para compartilhar modelos de rotina sem incluir dados pessoais.
+- [ ] **RT-023** Adicionar comparativo mês a mês (últimos 6 meses) na aba **Uber** (líquido mensal e média R$/h) em gráfico SVG puro.
+- [ ] **RT-024** Criar modo "Revisão de Entrevista" na aba **Estudo** com perguntas-chave de QA/SDET/C# e anotações pessoais salvas no aparelho.

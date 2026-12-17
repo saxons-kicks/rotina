@@ -108,10 +108,11 @@ test('lowMoodStreak() só dispara para registros recentes', () => {
   assert.equal(app.lowMoodStreak(new Date(2026, 11, 17)), true);
 });
 
-test('blocos que cruzam meia-noite e exportICSContent() funcionam sem loop infinito', () => {
+test('blocos que cruzam meia-noite (BUG-09) e exportICSContent() funcionam sem falso positivo nem loop infinito', () => {
   assert.equal(app.blockDurationMin('22:00', '02:00'), 240);
   assert.equal(app.isBlockNow({ start: '22:00', end: '02:00' }, 23 * 60), true);
-  assert.equal(app.isBlockNow({ start: '22:00', end: '02:00' }, 1 * 60), true);
+  assert.equal(app.isBlockNow({ start: '22:00', end: '02:00' }, 30), false); // 00:30 do mesmo dia: antes de começar!
+  assert.equal(app.isOvernightSpillover({ start: '22:00', end: '02:00' }, 30), true);
   assert.equal(app.isBlockNow({ start: '22:00', end: '02:00' }, 10 * 60), false);
 
   const ics = app.exportICSContent([
@@ -284,12 +285,127 @@ test('vagas.mjs: goodTitle(), isLocationOk(), slugify(), isSafeHttpUrl() e extra
 });
 
 /* ---------- 4. Qualidade PWA, Acessibilidade WCAG AA e Privacidade ---------- */
-test('PWA: sw.js está em rotina-v9 e manifest.webmanifest separa purposes any e maskable', () => {
+test('PWA: sw.js está em rotina-v10, style.css tem @media print e manifest.webmanifest separa purposes', () => {
   const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
-  assert.match(sw, /const VERSION = 'rotina-v9';/);
+  assert.match(sw, /const VERSION = 'rotina-v10';/);
+  const css = readFileSync(new URL('../style.css', import.meta.url), 'utf8');
+  assert.match(css, /@media print/);
   const manifest = JSON.parse(readFileSync(new URL('../manifest.webmanifest', import.meta.url), 'utf8'));
   assert.ok(Array.isArray(manifest.icons) && manifest.icons.length >= 5);
   assert.ok(manifest.icons.every(i => !String(i.purpose || '').includes('any maskable')));
+});
+
+/* ---------- 5. Novas features e regressões da Fase 3 ---------- */
+test('Fase 3 (BUG-11): normalizeState() sanitiza itens internos e datas malformadas não derrubam helpers', () => {
+  const st = app.normalizeState({
+    blocks: [],
+    jobs: [{ company: 'Acme', role: 'QA', date: 'invalida', status: 'Desconhecido', link: 'javascript:alert(1)' }, null],
+    uber: [{ date: '', hours: -3, gross: '3.500,00', costs: -50, km: '100' }],
+    study: [{ date: null, minutes: -20, topic: 'Playwright' }],
+    roadmap: [{ text: '[QA] Teste', done: 1 }, null],
+  });
+  assert.equal(st.jobs.length, 1);
+  assert.match(st.jobs[0].date, /^\d{4}-\d{2}-\d{2}$/);
+  assert.equal(st.jobs[0].status, 'Enviado');
+  assert.equal(st.jobs[0].link, '');
+  assert.equal(st.uber[0].hours, 0);
+  assert.equal(st.uber[0].gross, 3500);
+  assert.equal(st.uber[0].costs, 0);
+  assert.equal(st.study[0].minutes, 0);
+  assert.equal(app.fmtDate('bad'), '—');
+  assert.equal(app.daysAgo('bad'), 0);
+});
+
+test('Fase 3 (RT-013): perfis de rotina alternam, criam, excluem e sincronizam S.blocks', () => {
+  const st = app.defaultState();
+  assert.equal(st.activeProfile, 'padrao');
+  assert.ok(st.profiles.entrevistas && st.profiles.feriado);
+
+  assert.equal(app.switchRoutineProfile(st, 'entrevistas'), true);
+  assert.equal(st.activeProfile, 'entrevistas');
+  assert.ok(st.blocks.some(b => /Simulado técnico/.test(b.title)));
+
+  const pid = app.createRoutineProfile(st, 'Sprint QA', true);
+  assert.ok(pid && st.activeProfile === pid);
+  assert.equal(st.profiles[pid].name, 'Sprint QA');
+
+  assert.equal(app.deleteRoutineProfile(st, 'padrao'), false); // não apaga o padrão
+  assert.equal(app.deleteRoutineProfile(st, pid), true);
+  assert.equal(st.activeProfile, 'padrao');
+});
+
+test('Fase 3 (RT-012): dueBlockNotifications() dispara só na janela certa, respeita dia difícil e deduplica', () => {
+  const blocks = [
+    { id: 'b1', start: '10:00', end: '11:00', cat: 'vagas', title: 'Vagas', days: [4] },
+    { id: 'b2', start: '10:00', end: '10:30', cat: 'deus', title: 'Oração', days: [4] },
+  ];
+  const now = new Date(2026, 11, 17, 10, 0, 0); // Quinta-feira 10:00
+  const seen = new Set();
+  const due1 = app.dueBlockNotifications(blocks, {}, {}, now, seen);
+  assert.equal(due1.length, 2);
+
+  // Em modo dia difícil, só essenciais (deus) disparam
+  const dueMin = app.dueBlockNotifications(blocks, {}, { '2026-12-17': true }, now, seen);
+  assert.deepEqual(dueMin.map(b => b.id), ['b2']);
+
+  // Já marcado ou já notificado não repete
+  seen.add('2026-12-17:b2');
+  const dueDup = app.dueBlockNotifications(blocks, { '2026-12-17': { b1: true } }, {}, now, seen);
+  assert.equal(dueDup.length, 0);
+});
+
+test('Fase 3 (RT-014, RT-017, RT-018): funil de candidaturas, filtros da trilha e relatório mensal PDF', () => {
+  const jobs = [
+    { date: '2026-12-10', status: 'Enviado' },
+    { date: '2026-12-11', status: 'Entrevista' },
+    { date: '2026-12-12', status: 'Recusado' },
+    { date: '2026-12-13', status: 'Proposta' },
+  ];
+  const fn = app.jobFunnel(jobs);
+  assert.equal(fn.total, 4);
+  assert.equal(fn.responded, 3);
+  assert.equal(fn.interviews, 2);
+  assert.equal(fn.responseRate, 75);
+  assert.equal(fn.interviewRate, 50);
+
+  const road = [
+    { id: '1', text: '[QA] ISTQB', done: true },
+    { id: '2', text: '[QA] APIs', done: false },
+    { id: '3', text: '[PROJETO 1] Playwright', done: false },
+  ];
+  assert.equal(app.filterRoadmap(road, { status: 'pending' }).length, 2);
+  assert.equal(app.filterRoadmap(road, { status: 'done' }).length, 1);
+  assert.equal(app.filterRoadmap(road, { tag: 'Projetos' }).length, 1);
+  assert.equal(app.filterRoadmap(road, { status: 'pending', tag: 'QA' }).length, 1);
+
+  const st = app.defaultState();
+  st.jobs = jobs;
+  st.uber = [{ id: 'u1', date: '2026-12-15', hours: 8, gross: 320, costs: 80, km: 200 }];
+  st.study = [{ id: 's1', date: '2026-12-16', minutes: 90, topic: 'Playwright' }];
+  st.checks['2026-12-16'] = { d1: true };
+  const rep = app.monthReport(st, new Date(2026, 11, 17));
+  assert.equal(rep.jobsTotal, 4);
+  assert.equal(rep.uberNet, 240);
+  assert.equal(rep.uberPerHour, 30);
+  assert.equal(rep.studyMinutes, 90);
+  const html = app.renderMonthlyReportHTML(rep);
+  assert.match(html, /Relatório Mensal — Rotina/);
+  assert.match(html, /75%/);
+});
+
+test('Fase 3 (RT-020): vagas.mjs dedupeByTitleCompany() mescla duplicatas entre fontes preservando melhor entrada', () => {
+  const list = [
+    { id: 'g1', src: 'Gupy', company: 'Empresa X', title: 'Analista QA Pleno', score: 8, skills: ['SQL'], firstSeen: '2026-12-15T10:00:00Z', notified: true },
+    { id: 'i1', src: 'InHire', company: 'empresa x', title: 'Analista QA Pleno!', score: 14, skills: ['SQL', 'C#/.NET', 'Selenium'], contract: 'CLT', firstSeen: '2026-12-17T10:00:00Z', notified: false },
+    { id: 'q1', src: 'qa-brasil', company: '', title: 'Analista QA Pleno', score: 6, skills: [], firstSeen: '2026-12-16T10:00:00Z', notified: false },
+    { id: 'q2', src: 'qa-brasil', company: '', title: 'Analista QA Pleno', score: 5, skills: [], firstSeen: '2026-12-17T10:00:00Z', notified: false },
+  ];
+  const deduped = vagas.dedupeByTitleCompany(list);
+  assert.equal(deduped.length, 3); // g1+i1 mescladas; q1 e q2 sem empresa preservadas
+  const merged = deduped.find(j => j.id === 'i1');
+  assert.ok(merged);
+  assert.equal(merged.notified, true);
+  assert.equal(merged.firstSeen, '2026-12-15T10:00:00Z');
 });
 
 test('WCAG AA: contraste >= 4.5:1 garantido nos temas escuro e claro em style.css', () => {
@@ -352,6 +468,8 @@ test('DOM simulado: todas as 6 abas, alternância de tema e fluxos interativos r
     '#title': { textContent: '' },
     '#clock': { textContent: '' },
     '#themeBtn': { textContent: '', title: '', setAttribute() {} },
+    '#netBadge': { hidden: true, classList: { toggle(cls, force) { this.hidden = force; } } },
+    '#printArea': { innerHTML: '' },
     '#toast': { innerHTML: '', classList: { remove() {}, add() {} } },
     'meta[name="theme-color"]': { content: '', setAttribute(k, v) { this[k] = v; } },
   };
@@ -361,13 +479,15 @@ test('DOM simulado: todas as 6 abas, alternância de tema e fluxos interativos r
     setAttribute() {},
     removeAttribute() {},
   }));
+  let printed = false;
   const sandbox = {
     console, Date, Math, JSON, Array, Object, Set, Map, Number, String, Boolean, RegExp, Error, URL, URLSearchParams,
     parseFloat, isFinite, encodeURIComponent, setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0,
     localStorage: { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)) },
     location: { search: '', pathname: '/', protocol: 'http:', href: 'http://localhost/' },
     history: { replaceState() {} },
-    navigator: { storage: { persist: () => Promise.resolve() } },
+    navigator: { onLine: true, storage: { persist: () => Promise.resolve() } },
+    window: { addEventListener() {}, print() { printed = true; } },
     matchMedia: () => ({ matches: false, addEventListener() {} }),
     fetch: () => Promise.reject(new Error('offline')),
     scrollTo() {},
@@ -385,7 +505,17 @@ test('DOM simulado: todas as 6 abas, alternância de tema e fluxos interativos r
     listeners.click({ target: { closest: () => ({ dataset: { tab: t } }) } });
     assert.ok(els['#view'].innerHTML.length > 200, `Render vazio na aba ${t}`);
   }
-  assert.match(els['#view'].innerHTML, /Tema/);
+  assert.match(els['#view'].innerHTML, /Relatório do mês/);
+
+  // Relatório PDF preenche #printArea e chama window.print()
+  listeners.click({ target: { closest: () => ({ dataset: { action: 'printreport' } }) } });
+  assert.equal(printed, true);
+  assert.match(els['#printArea'].innerHTML, /Relatório Mensal — Rotina/);
+
+  // Atalho de teclado '2' vai para aba Rotina e alterna perfil
+  listeners.keydown({ key: '2', target: { tagName: 'BODY' }, preventDefault() {} });
+  assert.equal(els['#title'].textContent, 'Rotina');
+  assert.match(els['#view'].innerHTML, /Perfil de rotina/);
 
   // Alterna tema: system -> dark -> light
   listeners.click({ target: { closest: () => ({ dataset: { action: 'cycletheme' } }) } });
@@ -394,11 +524,19 @@ test('DOM simulado: todas as 6 abas, alternância de tema e fluxos interativos r
   assert.equal(sandbox.document.documentElement.dataset.theme, 'light');
   assert.equal(els['meta[name="theme-color"]'].content, '#f1f5f9');
 
-  // Inicia e pausa timer na aba estudo
+  // Inicia, pausa e reinicia timer (BUG-10: Pomodoro concluído zera elapsedSec ao reiniciar)
   listeners.click({ target: { closest: () => ({ dataset: { tab: 'estudo' } }) } });
   assert.match(els['#view'].innerHTML, /Timer de estudo/);
   listeners.click({ target: { closest: () => ({ dataset: { action: 'timertoggle' } }) } });
   assert.match(els['#view'].innerHTML, /Pausar/);
   listeners.click({ target: { closest: () => ({ dataset: { action: 'timertoggle' } }) } });
   assert.match(els['#view'].innerHTML, /Iniciar|Continuar/);
+  const savedAfter = JSON.parse(store.get('rotina.v1'));
+  savedAfter.timer = { targetMin: 25, running: false, startedAt: null, elapsedSec: 1500 };
+  store.set('rotina.v1', JSON.stringify(savedAfter));
+  vm.runInNewContext(code, { ...sandbox });
+  listeners.click({ target: { closest: () => ({ dataset: { action: 'timertoggle' } }) } });
+  const restarted = JSON.parse(store.get('rotina.v1'));
+  assert.equal(restarted.timer.running, true);
+  assert.equal(restarted.timer.elapsedSec, 0);
 });

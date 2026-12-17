@@ -16,11 +16,13 @@
   <header class="top">
     <h1 id="title">Hoje</h1>
     <div class="top-right">
+      <span id="netBadge" class="net-badge hidden" aria-live="polite">Offline</span>
       <button type="button" id="themeBtn" class="icon" data-action="cycletheme" title="Alternar tema" aria-label="Alternar tema">🌙</button>
       <span id="clock"></span>
     </div>
   </header>
   <main id="view" tabindex="-1"></main>
+  <section id="printArea" class="print-only" aria-hidden="true"></section>
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
   <nav class="tabs" aria-label="Navegação principal">
     <button type="button" data-tab="hoje" class="active" aria-current="page"><span aria-hidden="true">☀️</span>Hoje</button>
