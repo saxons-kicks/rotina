@@ -72,9 +72,15 @@ Este documento concentra as correções concluídas e o backlog priorizado do **
 - [x] **RT-048** Cartão editável **"🎙️ Pitch pessoal (1 min sobre mim)"** salvo localmente (`S.pitch`) com contador de palavras, estimativa de tempo de fala (`estimateSpeechSec()`, 130 ppm) e botão copiar na aba **Estudo → Revisão de Entrevista** (inspiração: `jwasham/coding-interview-university`, `donnemartin/system-design-primer`).
 - [x] **RT-049** Corrigir `BUG-24` (`views.estudo()` sem `/ 1 min` quando `studyWeekMin === 0` + `consistencyLast14(refDate, state)` puro) e `BUG-25` (`dueBlockNotifications()` e `weekSummaryFor()` respeitando `restDays`), expandir testes e subir Service Worker para `rotina-v17`.
 
+### Fase 10 — Resumo semanal compartilhável, conversão por tag, restauração seletiva e polish (`rotina-v18`)
+- [x] **RT-050** **Resumo semanal pronto para compartilhar** (`formatWeeklyShareText()`, cópia manual em um clique na Revisão da Semana de domingo em **Hoje** e no histórico de 4 semanas na aba **Eu**; inspiração: `pionxzh/chatgpt-exporter`).
+- [x] **RT-051** **Estatísticas de conversão por tag de candidatura** (`tagConversionStats()`: total, taxa de retorno e entrevistas por `#tag`, clicáveis para filtrar em **Vagas**; inspiração: `plausible/analytics`, `arp242/goatcounter`).
+- [x] **RT-052** **Restauração seletiva de backup** (`mergeBackupSections()` + painel de pré-visualização inline na aba **Eu** permitindo escolher quais módulos restaurar: Rotina, Vagas, Uber, Estudo, Diário/Metas; inspiração: `immich-app/immich`).
+- [x] **RT-053** Corrigir `BUG-26` (limpar estados efêmeros de edição/quiz ao restaurar backup) e `BUG-27` (exibir delta de Uber líquido na Revisão da Semana de domingo), expandir testes e subir Service Worker para `rotina-v18`.
+
 ## Next
 
 - [ ] **RT-015** Adicionar suíte E2E opcional com Playwright (`microsoft/playwright`) para validar fluxos interativos em viewport mobile (`390x844`) e desktop (`1280x800`) no CI.
-- [ ] **RT-050** Exportação de resumo semanal em texto pronto para compartilhar (copia e cola manual) na aba **Hoje** / **Eu**.
-- [ ] **RT-051** Estatísticas de conversão por tag de candidatura (ex.: `#indicação` vs `#c#` vs `#remoto-exterior`) na aba **Vagas**.
-- [ ] **RT-052** Restauração seletiva ao importar backup (tudo ou apenas Rotina / Vagas / Uber / Estudo).
+- [ ] **RT-054** Campo opcional de nota por dia no histórico do Uber (ex.: "chuva", "feriado", "manutenção") exibido no histórico e exportado no CSV.
+- [ ] **RT-055** Visualização de progresso semanal de candidaturas em barra na aba **Vagas** com meta semanal configurável.
+- [ ] **RT-056** Modo compacto na aba **Hoje** para focar apenas nos blocos e progresso do dia.

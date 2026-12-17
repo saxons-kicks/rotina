@@ -285,9 +285,9 @@ test('vagas.mjs: goodTitle(), isLocationOk(), slugify(), isSafeHttpUrl() e extra
 });
 
 /* ---------- 4. Qualidade PWA, Acessibilidade WCAG AA e Privacidade ---------- */
-test('PWA: sw.js está em rotina-v17, style.css tem @media print e manifest.webmanifest separa purposes', () => {
+test('PWA: sw.js está em rotina-v18, style.css tem @media print e manifest.webmanifest separa purposes', () => {
   const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
-  assert.match(sw, /const VERSION = 'rotina-v17';/);
+  assert.match(sw, /const VERSION = 'rotina-v18';/);
   const css = readFileSync(new URL('../style.css', import.meta.url), 'utf8');
   assert.match(css, /@media print/);
   const manifest = JSON.parse(readFileSync(new URL('../manifest.webmanifest', import.meta.url), 'utf8'));
@@ -1254,4 +1254,102 @@ test('Fase 9 (RT-046, RT-048, BUG-24): DOM testa restday, pitch editável e stud
   const saved = JSON.parse(store.get('rotina.v1'));
   assert.match(saved.pitch, /automação C#/);
   assert.match(els['#pitch-stats'].textContent, /9 palavra\(s\)/);
+});
+
+/* ---------- 12. Fase 10 — Resumo semanal, conversão por tag e restauração seletiva ---------- */
+test('Fase 10 (RT-050, RT-051): formatWeeklyShareText() e tagConversionStats()', () => {
+  const ref = new Date(2026, 11, 23); // quarta 23/12/2026
+  const st = app.defaultState();
+  st.settings.monthlyBills = 2600;
+  st.jobs = [
+    { id: '1', date: '2026-12-22', company: 'A', role: 'QA', status: 'Entrevista', tags: ['indicação', 'c#'], notes: '' },
+    { id: '2', date: '2026-12-22', company: 'B', role: 'QA', status: 'Proposta', tags: ['indicação'], notes: '' },
+    { id: '3', date: '2026-12-23', company: 'C', role: 'QA', status: 'Enviado', tags: ['c#'], notes: '' },
+    { id: '4', date: '2026-12-23', company: 'D', role: 'QA', status: 'Sem resposta', tags: ['c#'], notes: '' },
+  ];
+  st.study = [{ id: 's1', date: '2026-12-22', minutes: 90, topic: 'Playwright' }];
+  st.uber = [{ id: 'u1', date: '2026-12-22', gross: 360, costs: 60, hours: 8, km: 140 }];
+
+  const share = app.formatWeeklyShareText(st, ref);
+  assert.match(share, /📋 Resumo da semana/);
+  assert.match(share, /Candidaturas: 4\/15/);
+  assert.match(share, /Estudo: 90\/450 min/);
+  assert.match(share, /Uber líquido:/);
+
+  const stats = app.tagConversionStats(st.jobs);
+  assert.equal(stats[0].tag, 'indicação');
+  assert.equal(stats[0].total, 2);
+  assert.equal(stats[0].interviews, 2);
+  assert.equal(stats[0].responseRate, 100);
+  const csharp = stats.find(s => s.tag === 'c#');
+  assert.equal(csharp.total, 3);
+  assert.equal(csharp.interviews, 1);
+  assert.equal(csharp.responseRate, 33);
+});
+
+test('Fase 10 (RT-052, BUG-26): mergeBackupSections() restaura módulos seletivos sem apagar os demais e funciona no DOM', () => {
+  const cur = app.defaultState();
+  cur.jobs = [{ id: 'curJ', date: '2026-12-17', company: 'Atual', role: 'QA', status: 'Enviado', notes: '', tags: [] }];
+  cur.uber = [{ id: 'curU', date: '2026-12-17', gross: 300, costs: 50, hours: 6, km: 120 }];
+
+  const bk = app.defaultState();
+  bk.jobs = [{ id: 'bkJ', date: '2026-12-10', company: 'BackupCo', role: 'SDET', status: 'Entrevista', notes: '', tags: ['c#'] }];
+  bk.uber = [{ id: 'bkU', date: '2026-12-10', gross: 999, costs: 0, hours: 10, km: 200 }];
+  bk.pitch = 'Pitch do backup';
+
+  // Restaura apenas vagas + estudo: preserva uber atual
+  const partial = app.mergeBackupSections(cur, bk, ['vagas', 'estudo']);
+  assert.equal(partial.jobs[0].company, 'BackupCo');
+  assert.equal(partial.pitch, 'Pitch do backup');
+  assert.equal(partial.uber[0].gross, 300);
+
+  // Restaura completo
+  const full = app.mergeBackupSections(cur, bk, ['all']);
+  assert.equal(full.uber[0].gross, 999);
+
+  // Fluxo DOM na aba Eu: FileReader abre prévia seletiva, desmarca 'uber' e aplica
+  const code = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+  const store = new Map([['rotina.v1', JSON.stringify(cur)]]);
+  const listeners = {};
+  const els = {
+    '#view': { innerHTML: '' },
+    '#title': { textContent: '' },
+    '#clock': { textContent: '' },
+    '#themeBtn': { textContent: '', title: '', setAttribute() {} },
+    '#netBadge': { classList: { toggle() {} } },
+    '#toast': { innerHTML: '', classList: { remove() {}, add() {} } },
+  };
+  const sandbox = {
+    console, Date, Math, JSON, Array, Object, Set, Map, Number, String, Boolean, RegExp, Error, URL, URLSearchParams, Promise,
+    parseFloat, isFinite, encodeURIComponent, setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0,
+    FileReader: class { readAsText(f) { this.result = f._text; this.onload(); } },
+    localStorage: { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)) },
+    location: { search: '', pathname: '/', protocol: 'http:', href: 'http://localhost/' },
+    history: { replaceState() {} },
+    navigator: { onLine: true, storage: { persist: () => Promise.resolve() } },
+    window: { addEventListener() {} },
+    matchMedia: () => ({ matches: false, addEventListener() {} }),
+    fetch: () => Promise.reject(new Error('offline')),
+    scrollTo() {},
+    document: {
+      documentElement: { dataset: {} },
+      activeElement: null,
+      querySelector: s => els[s] || null,
+      querySelectorAll: () => [],
+      addEventListener: (ev, fn) => { listeners[ev] = fn; },
+    },
+  };
+  vm.runInNewContext(code, sandbox);
+  listeners.click({ target: { closest: () => ({ dataset: { tab: 'eu' } }) } });
+  listeners.change({ target: { id: 'importFile', files: [{ _text: JSON.stringify(bk) }], value: 'x.json' } });
+  assert.match(els['#view'].innerHTML, /Prévia do backup — escolha o que restaurar/);
+  listeners.change({ target: { dataset: { change: 'bksec', id: 'uber' }, checked: false } });
+  listeners.click({ target: { closest: () => ({ dataset: { action: 'applybackup' } }) } });
+  const saved = JSON.parse(store.get('rotina.v1'));
+  assert.equal(saved.jobs[0].company, 'BackupCo');
+  assert.equal(saved.uber[0].gross, 300);
+
+  // Conversão por tag renderiza na aba Vagas
+  listeners.click({ target: { closest: () => ({ dataset: { tab: 'vagas' } }) } });
+  assert.match(els['#view'].innerHTML, /Conversão por tag/);
 });

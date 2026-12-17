@@ -696,6 +696,20 @@ function fmtDelta(n, suffix = '') {
   if (!Number.isFinite(n) || n === 0) return '0' + suffix;
   return (n > 0 ? '+' : '') + n + suffix;
 }
+function formatWeeklyShareText(state = S, refDate = new Date()) {
+  const w = weekSummaryFor(state, refDate, refDate);
+  const delta = weekOverWeekDelta(last4WeeksSummary(state, refDate));
+  const st = streak(refDate, state);
+  const uberPct = w.uberGoal ? ` (${Math.round(w.uberNet / w.uberGoal * 100)}% da meta)` : '';
+  return [
+    `📋 Resumo da semana (${fmtDate(w.startKey)}) — Rotina`,
+    `• Rotina: ${w.routine}% (${fmtDelta(delta.routine, '%')} vs sem. ant.) · 🔥 ${st} dia(s) seguido(s)`,
+    `• Candidaturas: ${w.jobs}/${w.jobsGoal} (${fmtDelta(delta.jobs)})`,
+    `• Estudo: ${w.study}/${w.studyGoal} min (${fmtDelta(delta.study, ' min')})`,
+    `• Uber líquido: ${money(w.uberNet).replace(',00', '')}${uberPct}`,
+    `• Humor médio: ${w.mood}`,
+  ].join('\n');
+}
 
 /* ---------- candidatura por e-mail (posts do LinkedIn) ---------- */
 let mailDraft = null;
@@ -891,6 +905,21 @@ function jobFunnel(jobs = []) {
     interviewRate: total ? Math.round(interviews / total * 100) : 0,
     stages: JOB_STATUS.map(status => ({ status, count: counts[status], pct: total ? Math.round(counts[status] / total * 100) : 0 })),
   };
+}
+function tagConversionStats(jobs = []) {
+  const map = new Map();
+  for (const j of jobs || []) {
+    const tags = parseJobTags(j.tags, j.notes);
+    for (const tg of tags) {
+      const cur = map.get(tg) || [];
+      cur.push(j);
+      map.set(tg, cur);
+    }
+  }
+  return [...map.entries()].map(([tag, list]) => {
+    const f = jobFunnel(list);
+    return { tag, total: f.total, responded: f.responded, interviews: f.interviews, responseRate: f.responseRate, interviewRate: f.interviewRate };
+  }).sort((a, b) => b.interviews - a.interviews || b.responseRate - a.responseRate || b.total - a.total || a.tag.localeCompare(b.tag));
 }
 
 function dueBlockNotifications(blocks = [], checks = {}, minimal = {}, now = new Date(), alreadyNotified = new Set(), restDays = {}) {
@@ -1331,6 +1360,50 @@ function summarizeBackup(data) {
   return `${n('blocks')} blocos, ${checks} dias marcados, ${n('jobs')} candidaturas, ${n('uber')} registros de Uber e ${n('study')} sessões de estudo`;
 }
 
+const BACKUP_SECTIONS = [
+  ['rotina', 'Rotina (blocos, perfis, marcações e folgas)'],
+  ['vagas', 'Vagas (candidaturas e ocultadas)'],
+  ['uber', 'Uber (histórico de ganhos)'],
+  ['estudo', 'Estudo (sessões, trilha, flashcards, pitch e timer)'],
+  ['eu', 'Diário, humor e metas'],
+];
+function mergeBackupSections(currentState, backupData, sections = ['all']) {
+  const incoming = normalizeState(backupData);
+  const chosen = Array.isArray(sections) ? sections.filter(Boolean) : ['all'];
+  if (!chosen.length || chosen.includes('all')) return incoming;
+  const out = normalizeState(currentState);
+  if (chosen.includes('rotina')) {
+    out.blocks = incoming.blocks;
+    out.profiles = incoming.profiles;
+    out.activeProfile = incoming.activeProfile;
+    out.checks = incoming.checks;
+    out.minimal = incoming.minimal;
+    out.restDays = incoming.restDays;
+  }
+  if (chosen.includes('vagas')) {
+    out.jobs = incoming.jobs;
+    out.feedHidden = incoming.feedHidden;
+  }
+  if (chosen.includes('uber')) {
+    out.uber = incoming.uber;
+  }
+  if (chosen.includes('estudo')) {
+    out.study = incoming.study;
+    out.roadmap = incoming.roadmap;
+    out.roadmapV = incoming.roadmapV;
+    out.interviewNotes = incoming.interviewNotes;
+    out.customQuestions = incoming.customQuestions;
+    out.preInterview = incoming.preInterview;
+    out.pitch = incoming.pitch;
+    out.timer = incoming.timer;
+  }
+  if (chosen.includes('eu')) {
+    out.mood = incoming.mood;
+    out.settings = incoming.settings;
+  }
+  return normalizeState(out);
+}
+
 /* ---------- views ---------- */
 const MOOD_LABELS = ['Muito mal', 'Mal', 'Neutro', 'Bem', 'Muito bem'];
 let tab = 'hoje';
@@ -1355,6 +1428,7 @@ let interviewTopic = 'all';
 let interviewPendingOnly = false;
 const openAnswers = new Set();
 let quizState = null; // { items, idx, revealed, score, done }
+let pendingBackup = null; // { data, summary, sections }
 let hojeCat = 'all';
 let installPrompt = null;
 let showAllUber = false;
@@ -1456,10 +1530,13 @@ const views = {
       const delta = weekOverWeekDelta(weeks4);
       return `
     <div class="card help">
-      <h2>📋 Revisão da semana</h2>
+      <div class="row between" style="margin-bottom:8px">
+        <h2 style="margin:0">📋 Revisão da semana</h2>
+        <button type="button" class="btn sm" data-action="copyweek">Copiar resumo</button>
+      </div>
       <div class="grid2">
         <div class="stat"><b>${w.jobs}/${w.jobsGoal}</b><small>candidaturas (${fmtDelta(delta.jobs)} vs sem. ant.)</small></div>
-        <div class="stat"><b>${money(w.uberNet).replace(',00', '')}</b><small>Uber líquido${w.uberGoal ? ` (meta ${money(w.uberGoal).replace(',00', '')})` : ''}</small></div>
+        <div class="stat"><b>${money(w.uberNet).replace(',00', '')}</b><small>Uber líquido (${delta.uberNet >= 0 ? '+' : ''}${money(delta.uberNet).replace(',00', '')})${w.uberGoal ? ` · meta ${money(w.uberGoal).replace(',00', '')}` : ''}</small></div>
         <div class="stat"><b>${w.study}/${w.studyGoal} min</b><small>estudo (${fmtDelta(delta.study, ' min')})</small></div>
         <div class="stat"><b>${w.routine}% · ${w.mood}</b><small>rotina (${fmtDelta(delta.routine, '%')}) · humor</small></div>
       </div>
@@ -1617,6 +1694,7 @@ const views = {
     const hiddenCount = Object.keys(S.feedHidden || {}).length;
     const ej = editingJob ? S.jobs.find(j => j.id === editingJob) : null;
     const jobTagsList = allJobTags(S.jobs);
+    const tagStats = tagConversionStats(S.jobs);
     return `
     <div class="grid3">
       <div class="stat"><b>${jobsOn(k)}/${S.settings.jobsPerDay}</b><small>hoje</small></div>
@@ -1636,6 +1714,17 @@ const views = {
           <span class="funnel-count">${st.count}</span>
         </button>`).join('')}
       </div>
+      ${tagStats.length ? `
+      <details style="margin-top:10px">
+        <summary class="small">🏷️ Conversão por tag (${tagStats.length})</summary>
+        <div class="funnel">
+          ${tagStats.slice(0, 8).map(ts => `<button type="button" class="funnel-row" data-action="jobstag" data-v="${esc(ts.tag)}" title="Filtrar por #${esc(ts.tag)}">
+            <span class="funnel-label">#${esc(ts.tag)}</span>
+            <div class="bar" style="flex:1"><i style="width:${ts.responseRate}%;background:${ts.interviews ? 'var(--ok)' : 'var(--accent)'}"></i></div>
+            <span class="muted small" style="min-width:96px;text-align:right">${ts.total}v · ${ts.responseRate}% · ${ts.interviews} ent.</span>
+          </button>`).join('')}
+        </div>
+      </details>` : ''}
     </div>` : ''}
     <div class="card" id="mail-card" style="margin-top:12px">
       <h2>📧 Vaga que pede currículo por e-mail</h2>
@@ -2090,6 +2179,20 @@ const views = {
         <button class="btn" data-action="exportdiary">📝 Diário (.md)</button>
       </div>
       <input type="file" id="importFile" accept="application/json,.json" class="hidden">
+      ${pendingBackup ? `
+      <div class="card alert" style="margin-top:10px;margin-bottom:0">
+        <h3 style="margin-top:0">📂 Prévia do backup — escolha o que restaurar</h3>
+        <p class="muted small">Conteúdo: ${esc(pendingBackup.summary)}.</p>
+        ${BACKUP_SECTIONS.map(([sec, lbl]) => `
+        <div class="check-item">
+          <input type="checkbox" data-change="bksec" data-id="${sec}" ${pendingBackup.sections.includes(sec) ? 'checked' : ''}>
+          <span>${lbl}</span>
+        </div>`).join('')}
+        <div class="row" style="margin-top:8px">
+          <button type="button" class="btn primary sm" data-action="applybackup">Restaurar selecionados</button>
+          <button type="button" class="btn sm ghost" data-action="cancelbackup">Cancelar</button>
+        </div>
+      </div>` : ''}
     </div>
     <details class="card">
       <summary>📅 Evolução das últimas 4 semanas</summary>
@@ -2106,6 +2209,7 @@ const views = {
         </tbody>
       </table>
       <p class="muted small" style="margin-top:8px">Semana atual vs anterior: vagas <b>${fmtDelta(delta.jobs)}</b> · Uber <b>${delta.uberNet >= 0 ? '+' : ''}${money(delta.uberNet).replace(',00', '')}</b> · estudo <b>${fmtDelta(delta.study, ' min')}</b> · rotina <b>${fmtDelta(delta.routine, '%')}</b>.</p>
+      <button type="button" class="btn sm" style="margin-top:6px" data-action="copyweek">📋 Copiar resumo semanal</button>
     </details>
     <details class="card">
       <summary>🛠️ Diagnóstico e armazenamento (${diag.kbUsed} KB)</summary>
@@ -2308,9 +2412,9 @@ function importBackup(file) {
     try {
       const data = JSON.parse(r.result);
       if (!data || !Array.isArray(data.blocks)) throw new Error('Arquivo inválido');
-      const summary = summarizeBackup(data);
-      if (!confirm(`Substituir os dados atuais por este backup?\n\nConteúdo: ${summary}.`)) return;
-      S = normalizeState(data); save(); render(); showToast('Backup restaurado.');
+      pendingBackup = { data, summary: summarizeBackup(data), sections: BACKUP_SECTIONS.map(([id]) => id) };
+      render();
+      showToast('Backup carregado — escolha as seções para restaurar.');
     } catch (e) { alert('Não consegui ler esse arquivo: ' + e.message); }
   };
   r.readAsText(file);
@@ -2363,6 +2467,7 @@ function initBrowser() {
       const m = $('#helpModal');
       if (m && !m.classList.contains('hidden')) { toggleHelpModal(false); return; }
       if (quizState) { quizState = null; render(); return; }
+      if (pendingBackup) { pendingBackup = null; render(); showToast('Importação cancelada.'); return; }
       if (editing || editingJob || editingUber || editingStudy) {
         editing = null; editingJob = null; editingUber = null; editingStudy = null;
         render(); showToast('Edição cancelada.');
@@ -2535,6 +2640,23 @@ function initBrowser() {
         copyText(S.pitch.trim());
         return;
       }
+      case 'copyweek': {
+        copyText(formatWeeklyShareText(S));
+        return;
+      }
+      case 'applybackup': {
+        if (!pendingBackup) return;
+        if (!pendingBackup.sections.length) { showToast('Selecione ao menos uma seção para restaurar.'); return; }
+        const allSelected = pendingBackup.sections.length === BACKUP_SECTIONS.length;
+        S = mergeBackupSections(S, pendingBackup.data, allSelected ? ['all'] : pendingBackup.sections);
+        const restoredCount = pendingBackup.sections.length;
+        pendingBackup = null;
+        editing = null; editingJob = null; editingUber = null; editingStudy = null; quizState = null;
+        save(); render();
+        showToast(allSelected ? 'Backup completo restaurado!' : `Backup restaurado (${restoredCount} seção(ões)).`);
+        return;
+      }
+      case 'cancelbackup': pendingBackup = null; render(); showToast('Importação cancelada.'); return;
       case 'hojecat': hojeCat = t.dataset.v || 'all'; render(); return;
       case 'focusblock': {
         const mins = Math.min(180, Math.max(1, Math.round(num(t.dataset.v)) || 25));
@@ -2783,6 +2905,13 @@ function initBrowser() {
     if (ch === 'jobstatus') { const j = S.jobs.find(x => x.id === t.dataset.id); if (j) j.status = t.value; save(); render(); showToast('Status atualizado.'); return; }
     if (ch === 'road') { const r = S.roadmap.find(x => x.id === t.dataset.id); if (r) r.done = t.checked; save(); render(); return; }
     if (ch === 'preiq') { S.preInterview = S.preInterview || {}; if (t.checked) S.preInterview[t.dataset.id] = true; else delete S.preInterview[t.dataset.id]; save(); render(); return; }
+    if (ch === 'bksec' && pendingBackup) {
+      const sec = t.dataset.id;
+      const set = new Set(pendingBackup.sections);
+      if (t.checked) set.add(sec); else set.delete(sec);
+      pendingBackup.sections = [...set];
+      return;
+    }
     save();
   });
   document.addEventListener('input', e => {
@@ -2973,14 +3102,14 @@ if (typeof document !== 'undefined') {
     defaultState, defaultTimer, normalizeState,
     formatPretensao, cleanJobTitle, buildMail, exportICSContent, pickNewestFeed, pruneFeedHidden,
     filterFeedJobs, filterMyJobs, parseJobTags, allJobTags, formatMinutesShort, currentAndNextBlock,
-    isDuplicateJob, jobFunnel, timerElapsedSec, timerDisplaySec, formatTimer,
+    isDuplicateJob, jobFunnel, tagConversionStats, timerElapsedSec, timerDisplaySec, formatTimer,
     roadmapTag, roadmapByTrack, filterRoadmap, uberLast7Days, renderUberChartSVG, uberLast6Months, renderUberMonthlySVG,
     studyLast6Months, renderStudyMonthlySVG, PRE_INTERVIEW_CHECKLIST, estimateSpeechSec, buildStudyCSV,
     uberGoalPace, bestUberDayOfWeek, exportDiaryMarkdown, storageDiagnostics, NETWORKING_TEMPLATES,
     allInterviewQuestions, filterInterviewQuestions, pickQuickQuiz, DEFAULT_INTERVIEW_QA,
     consistencyLast14, dueBlockNotifications, monthReport, renderMonthlyReportHTML,
-    csvCell, toCSV, summarizeBackup, resolveTheme,
-    blocksFor, completion, streak, lowMoodStreak, weekSummary, weekSummaryFor, last4WeeksSummary, weekOverWeekDelta, fmtDelta,
+    csvCell, toCSV, summarizeBackup, mergeBackupSections, resolveTheme,
+    blocksFor, completion, streak, lowMoodStreak, weekSummary, weekSummaryFor, last4WeeksSummary, weekOverWeekDelta, fmtDelta, formatWeeklyShareText,
     setState: st => { S = st; },
     getState: () => S,
   };
