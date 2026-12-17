@@ -1,0 +1,26 @@
+name: CI — Testes e qualidade
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'vagas.json'
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Verificar sintaxe JS
+        run: npm run check
+      - name: Rodar suíte de testes e auditorias
+        run: npm test

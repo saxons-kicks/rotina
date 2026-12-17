@@ -20,6 +20,15 @@ python -m http.server 8765 --directory C:\projetos\rotina
 ```
 Abra http://localhost:8765
 
+## Testes automatizados
+```powershell
+npm test
+```
+Roda a suíte sem dependências (`node --test`) cobrindo regras do PWA, segurança, contraste WCAG nos temas claro/escuro, privacidade e lógica do robô de vagas.
+
+## Backlog e continuidade
+- `docs/ROADMAP.md`: backlog priorizado e entregas concluídas, integrado ao Forge Workbench.
+
 ## Colocar no celular (GitHub Pages, grátis)
 1. Crie um repositório público `rotina` no GitHub e envie estes arquivos.
 2. Settings → Pages → Branch `main` / root → Save.
