@@ -58,7 +58,7 @@ const MY_TECH = /C#|Cypress|Selenium|Appium|Postman|Rest Assured|JMeter|Java$|Ja
 // salvos só no celular (nada pessoal neste repositório público).
 const APP_URL = 'https://saxons-kicks.github.io/rotina/';
 const SALARY_RE = /pretens[ãa]o|sal[áa]rio|remunera/i;
-const EMAIL_IGNORE = /noreply|no-reply|privacidade|privacy|lgpd|dpo|encarregado|ouvidoria|suporte|support|gupy\.|inhire\./i;
+const EMAIL_IGNORE = /noreply|no-reply|privacidade|privacy|lgpd|dpo|encarregado|ouvidoria|suporte|support|gupy\.|inhire\.|example\.com|dominio\.com|seuemail|sentry\.io|wixpress\.com/i;
 const KEEP_DAYS = 45;   // some do arquivo depois de X dias
 const TOP = 10;         // vagas detalhadas no resumo diário
 const FETCH_TIMEOUT_MS = 15000;
@@ -264,12 +264,24 @@ const sources = {
       if ((i.labels || []).some(l => /remot/i.test(l.name || ''))) return true;
       return /\b(100%\s*)?remot[oa]\b/i.test(String(i.body || '').slice(0, 600));
     };
-    return d.filter(i => !i.pull_request && isRemote(i)).map(i => ({
-      id: `qabr-${i.number}`, src: 'qa-brasil', title: clean(i.title.replace(/^\[[^\]]*\]\s*/, '')), company: '',
-      url: i.html_url, location: 'Remoto', published: i.created_at, desc: i.body,
-    }));
+    return d.filter(i => !i.pull_request && isRemote(i)).map(i => {
+      const { title, company } = parseQaBrasilIssueTitle(i.title);
+      return {
+        id: `qabr-${i.number}`, src: 'qa-brasil', title, company,
+        url: i.html_url, location: 'Remoto', published: i.created_at, desc: i.body,
+      };
+    });
   },
 };
+
+export function parseQaBrasilIssueTitle(rawTitle) {
+  const stripped = clean(String(rawTitle || '').replace(/^(?:\[[^\]]*\]\s*)+/, ''));
+  const atMatch = stripped.match(/^(.+?)\s+(?:@|at)\s+(.+)$/i);
+  if (atMatch) return { title: clean(atMatch[1]), company: clean(atMatch[2]) };
+  const pipeMatch = stripped.match(/^(.+?)\s*\|\s*([^|]+)$/);
+  if (pipeMatch && pipeMatch[2].trim().length <= 45) return { title: clean(pipeMatch[1]), company: clean(pipeMatch[2]) };
+  return { title: stripped, company: '' };
+}
 
 // E-mail pronto para vagas que pedem currículo por e-mail: abre no app (aba Vagas).
 export function mailto(j) {

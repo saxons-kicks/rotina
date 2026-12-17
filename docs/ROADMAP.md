@@ -32,9 +32,16 @@ Este documento concentra as correções concluídas e o backlog priorizado do **
 - [x] **RT-020** Deduplicação secundária por `(título + empresa)` normalizados em `scripts/vagas.mjs` (mantendo a entrada mais completa entre fontes) + bloco `stats` no `vagas.json`.
 - [x] **RT-021** Expansão da suíte de testes (`tests/rotina.test.mjs`) com 26 testes cobrindo regressões da Fase 3, oracle de contraste WCAG AA (claro/escuro), privacidade, simulação DOM das 6 abas e smoke test HTTP local.
 
+### Fase 4 — Flashcards de entrevista, analytics 6 meses, perfis portáteis e auditoria estática (`rotina-v11`)
+- [x] **RT-022** Exportar e importar perfis de rotina isolados (`.json` leve, sem dados pessoais) + detector automático de sobreposição de horários (`findBlockOverlaps()`) na aba **Rotina** (inspiração: `JSON Formatter`).
+- [x] **RT-023** Comparativo mês a mês (últimos 6 meses) na aba **Uber** com alternância `7 dias` / `6 meses` em gráfico SVG puro (líquido mensal vs contas do mês + média R$/h) (inspiração: `metabase/metabase`, `grafana/grafana`, `plausible/analytics`).
+- [x] **RT-024** Modo **Revisão de Entrevista** na aba **Estudo**: 18 flashcards offline de QA/SDET/C#/Playwright/API/SQL/IA com filtro por tema, resposta-guia expansível, anotações pessoais STAR salvas no aparelho, status de domínio e adição de perguntas próprias (inspiração: `jwasham/coding-interview-university`, `donnemartin/system-design-primer`, `bregman-arie/devops-exercises`).
+- [x] **RT-025** Correções e robustez: impedir domínios de webmail (`gmail`, `outlook`, `hotmail`, `yahoo`, `icloud`, etc.) como nome da empresa em `buildMail()`, `streak(refDate)` determinístico, proteção contra duplicação acidental ao clicar `Me candidatei`, extração de empresa em títulos do `qa-brasil` (`@ Empresa` / `| Empresa`), `EMAIL_IGNORE` reforçado e resumo de fontes (`feed.stats`) na aba **Vagas**.
+- [x] **RT-026** Suíte de testes expandida (`tests/rotina.test.mjs`) com regressões da Fase 4 e checagem de auditoria estática de segurança (`eval`, `new Function`, protocolos inseguros, privacidade) (inspiração: `analysis-tools-dev/static-analysis`).
+
 ## Next
 
 - [ ] **RT-015** Adicionar suíte E2E opcional com Playwright (`microsoft/playwright`) para validar fluxos interativos em viewport mobile (`390x844`) e desktop (`1280x800`) no CI.
-- [ ] **RT-022** Permitir importar/exportar apenas perfis de rotina isolados (`.json` leve) para compartilhar modelos de rotina sem incluir dados pessoais.
-- [ ] **RT-023** Adicionar comparativo mês a mês (últimos 6 meses) na aba **Uber** (líquido mensal e média R$/h) em gráfico SVG puro.
-- [ ] **RT-024** Criar modo "Revisão de Entrevista" na aba **Estudo** com perguntas-chave de QA/SDET/C# e anotações pessoais salvas no aparelho.
+- [ ] **RT-027** Adicionar calculadora de metas diárias do Uber (quantos dias faltam na semana/mês e meta diária dinâmica para fechar as contas do mês).
+- [ ] **RT-028** Permitir exportar o diário de humor/vitórias/gratidão em Markdown (`.md`) na aba **Eu** para arquivamento pessoal fora do navegador.
+- [ ] **RT-029** Adicionar suporte a atalhos de teclado adicionais (`?` para modal/cartão de ajuda com lista de atalhos e `Escape` para fechar formulários de edição abertos).

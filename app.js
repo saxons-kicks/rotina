@@ -74,6 +74,28 @@ Obrigado pela atenção!
 Mateus Meneses{telefone}
 linkedin.com/in/mateus-meneses-236355231
 github.com/saxons-kicks`;
+const DEFAULT_INTERVIEW_QA = [
+  { id: 'iq1', topic: 'QA', q: 'Diferença entre partição de equivalência e análise de valor-limite?', a: 'Partição divide entradas em classes equivalentes para testar 1 representante por classe; valor-limite foca nas fronteiras (mínimo, mínimo-1, máximo, máximo+1), onde mais ocorrem erros off-by-one.' },
+  { id: 'iq2', topic: 'QA', q: 'Como priorizar testes de regressão com prazo curto para release?', a: 'Análise baseada em risco: impacto no negócio × probabilidade de falha, fluxos críticos de receita/login/pagamento, áreas alteradas no diff e histórico de bugs em produção.' },
+  { id: 'iq3', topic: 'QA', q: 'Como você escreve um bom relatório de bug?', a: 'Título objetivo, ambiente/build, pré-condições, passos mínimos reprodutíveis, resultado atual vs esperado, evidências (logs, HAR, vídeo/screenshot) e severidade/impacto.' },
+  { id: 'iq4', topic: 'QA', q: 'O que é shift-left testing na prática?', a: 'Atuar desde o refinamento e planning: revisar critérios de aceite, levantar cenários de borda antes do código, parear com devs em testes de unidade/contrato e rodar testes no PR.' },
+  { id: 'iq5', topic: 'Automação', q: 'Como evitar testes E2E flaky no Playwright ou Selenium?', a: 'Usar seletores semânticos (getByRole/data-testid), auto-wait/esperas explícitas (nunca sleep fixo), isolamento de dados por teste, controle de rede/relógio e retries apenas com trace/diagnóstico.' },
+  { id: 'iq6', topic: 'Automação', q: 'Quando vale automatizar E2E vs teste de API vs teste unitário?', a: 'Pirâmide/troféu: regras puras em unitário (rápido e barato), contratos/regras de negócio em API/integração, e apenas jornadas críticas de ponta a ponta em E2E.' },
+  { id: 'iq7', topic: 'Automação', q: 'Page Object Model (POM) vs Fixtures/App Actions: prós e contras?', a: 'POM encapsula locators e ações de tela reduzindo duplicação; combinado com fixtures (Playwright) e setup via API evita acoplamento exagerado e acelera a preparação do estado.' },
+  { id: 'iq8', topic: 'Automação', q: 'Como estruturar uma suíte de automação para rodar rápido no CI?', a: 'Paralelismo com workers isolados, sharding, autenticação reutilizada via storageState, massa de dados criada via API, e separação de smoke tests (todo PR) vs regressão completa (nightly).' },
+  { id: 'iq9', topic: 'C#/.NET', q: 'Diferença entre IEnumerable, IQueryable e List em C#?', a: 'IEnumerable itera em memória (execução adiada); IQueryable constrói árvore de expressão traduzida para SQL no banco; List materializa todos os itens em memória imediatamente.' },
+  { id: 'iq10', topic: 'C#/.NET', q: 'Como funciona async/await em C# e por que evitar .Result/.Wait()?', a: 'async/await libera a thread enquanto aguarda I/O (HTTP, banco, Playwright); bloquear com .Result/.Wait() pode causar deadlock em contextos com SynchronizationContext e esgotar o thread pool.' },
+  { id: 'iq11', topic: 'C#/.NET', q: 'Como testar uma API ASP.NET Core de forma integrada com xUnit?', a: 'Usando WebApplicationFactory<Program> para subir o pipeline HTTP em memória, HttpClient para requisições reais e banco isolado (container/Testcontainers ou transações revertidas).' },
+  { id: 'iq12', topic: 'API & SQL', q: 'Diferença entre HTTP 400, 401, 403, 404, 409 e 422?', a: '400 sintaxe/payload malformado; 401 não autenticado; 403 autenticado mas sem permissão; 404 recurso inexistente; 409 conflito de estado/duplicidade; 422 payload válido sintaticamente mas falha regra de validação.' },
+  { id: 'iq13', topic: 'API & SQL', q: 'O que é idempotência em APIs REST e como testar?', a: 'Repetir a mesma requisição (GET, PUT, DELETE ou POST com Idempotency-Key) produz o mesmo estado final sem efeitos duplicados (ex.: não cobrar duas vezes).' },
+  { id: 'iq14', topic: 'API & SQL', q: 'Como validar integridade de dados no SQL Server após um fluxo web/API?', a: 'Conferir chaves estrangeiras, registros órfãos, tipos/precisão decimal (dinheiro), timezone UTC, soft delete e queries com JOIN/GROUP BY/HAVING comparando com o retorno da API.' },
+  { id: 'iq15', topic: 'API & SQL', q: 'O que são testes de contrato (ex.: Pact) e quando ajudam?', a: 'Validam que o formato esperado pelo consumidor bate com o que o provedor entrega sem precisar subir todo o ambiente integrado, pegando quebras de schema ainda no CI.' },
+  { id: 'iq16', topic: 'IA & CI/CD', q: 'Como testar uma feature que usa LLM (evals)?', a: 'Criar dataset de casos reais + bordas (alucinação, prompt injection, formato JSON), usar métricas determinísticas (schema/regex) + juiz/rubrica calibrada e rodar regressão a cada mudança de prompt ou modelo.' },
+  { id: 'iq17', topic: 'IA & CI/CD', q: 'Quais métricas de qualidade realmente importam (DORA e bugs escapados)?', a: 'Frequência de deploy, lead time, taxa de falha de mudança (CFR), MTTR e taxa de bugs escapados em produção — sempre para melhorar o processo, nunca para punir pessoas.' },
+  { id: 'iq18', topic: 'IA & CI/CD', q: 'Como você usa IA no dia a dia de QA sem abrir mão de rigor?', a: 'Acelerar geração de massa, revisão de critérios de aceite e rascunhos de automação/scripts, mas sempre revisando código, rodando oráculos determinísticos e verificando comportamento real.' },
+];
+const WEBMAIL_DOMAINS = /^(gmail|googlemail|outlook|hotmail|live|msn|yahoo|ymail|icloud|me|uol|bol|terra|ig|globo|globomail|proton|protonmail|zoho|aol|gmx|mail)$/i;
+
 const EMAIL_VERSION = 2; // suba quando mudar o DEFAULT_EMAIL (troca o modelo salvo se ele não foi personalizado)
 
 /* ---------- utilidades ---------- */
@@ -292,6 +314,8 @@ function defaultState() {
     uber: [],          // { id, date, hours, gross, costs, km }
     study: [],         // { id, date, minutes, topic }
     roadmap: DEFAULT_ROADMAP.map((t, i) => ({ id: 'r' + i, text: t, done: false })),
+    interviewNotes: {}, // { [questionId]: { note: '', mastered: false } }
+    customQuestions: [], // { id, topic, q, a }
     settings: { monthlyBills: 0, jobsPerDay: 3, studyWeekMin: 450, threshold: 60, salaryCLT: 0, salaryPJ: 0, phone: '', emailTemplate: DEFAULT_EMAIL, emailV: EMAIL_VERSION, theme: 'system', notifyBlocks: false, soundAlerts: false },
     timer: defaultTimer(),
     roadmapV: ROADMAP_VERSION,
@@ -335,6 +359,15 @@ function normalizeState(saved) {
   if (!st.minimal || typeof st.minimal !== 'object' || Array.isArray(st.minimal)) st.minimal = {};
   if (!st.mood || typeof st.mood !== 'object' || Array.isArray(st.mood)) st.mood = {};
   if (!st.feedHidden || typeof st.feedHidden !== 'object' || Array.isArray(st.feedHidden)) st.feedHidden = {};
+  if (!st.interviewNotes || typeof st.interviewNotes !== 'object' || Array.isArray(st.interviewNotes)) st.interviewNotes = {};
+  st.customQuestions = (Array.isArray(st.customQuestions) ? st.customQuestions : [])
+    .filter(q => q && typeof q === 'object' && String(q.q || '').trim())
+    .map(q => ({
+      id: String(q.id || 'cq_' + newId()),
+      topic: String(q.topic || 'QA').trim() || 'QA',
+      q: String(q.q).trim(),
+      a: String(q.a || '').trim(),
+    }));
   const fallbackDate = dkey();
   st.jobs = (Array.isArray(st.jobs) ? st.jobs : [])
     .filter(j => j && typeof j === 'object')
@@ -419,9 +452,9 @@ function completion(k) {
   const c = S.checks[k] || {};
   return l.filter(b => c[b.id]).length / l.length;
 }
-function streak() {
+function streak(refDate = new Date()) {
   const th = S.settings.threshold / 100;
-  const d = new Date(); d.setHours(0, 0, 0, 0);
+  const d = new Date(refDate); d.setHours(0, 0, 0, 0);
   if (!((completion(dkey(d)) ?? 0) >= th)) d.setDate(d.getDate() - 1); // hoje ainda está em andamento
   let n = 0;
   for (let i = 0; i < 730; i++) {
@@ -542,7 +575,8 @@ function buildMail(post, settings = S.settings) {
     .replaceAll('{vaga}', () => vaga)
     .replaceAll('{pretensao}', () => pretensao)
     .replaceAll('{telefone}', () => tel);
-  const company = (to.split('@')[1] || '').split('.')[0];
+  const rawDomain = (to.split('@')[1] || '').split('.')[0];
+  const company = rawDomain && !WEBMAIL_DOMAINS.test(rawDomain) ? rawDomain : '';
   return { post, to, subject: subj ? subj[1].trim() : `Candidatura - ${vaga}`, body, vaga, company };
 }
 
@@ -680,7 +714,7 @@ function monthReport(state = S, refDate = new Date()) {
       if (c !== null) comps.push(c);
     }
   }
-  const streakCount = streak();
+  const streakCount = streak(refDate);
   S = prevS;
   const roadmap = state.roadmap || [];
   return {
@@ -742,6 +776,110 @@ function renderMonthlyReportHTML(r) {
       </table>
     </div>
   </div>`;
+}
+
+function findBlockOverlaps(blocks = [], dow) {
+  const dayBlocks = blocks
+    .filter(b => Array.isArray(b.days) && b.days.includes(dow))
+    .map(b => {
+      const s = toMin(b.start), e = toMin(b.end);
+      return { ...b, s, e: e > s ? e : 1440 };
+    })
+    .sort((a, b) => a.s - b.s || a.e - b.e);
+  const overlaps = [];
+  for (let i = 0; i < dayBlocks.length - 1; i++) {
+    const a = dayBlocks[i], b = dayBlocks[i + 1];
+    if (b.s < a.e) overlaps.push([a, b]);
+  }
+  return overlaps;
+}
+
+function serializeRoutineProfile(name, blocks) {
+  return JSON.stringify({
+    type: 'rotina-profile',
+    v: 1,
+    name: String(name || 'Rotina').trim().slice(0, 40) || 'Rotina',
+    blocks: sanitizeBlocks(blocks),
+  }, null, 1);
+}
+
+function parseRoutineProfile(rawJson) {
+  const data = typeof rawJson === 'string' ? JSON.parse(rawJson) : rawJson;
+  if (!data || data.type !== 'rotina-profile' || !Array.isArray(data.blocks)) {
+    throw new Error('Arquivo de perfil inválido (esperado type: "rotina-profile").');
+  }
+  const blocks = sanitizeBlocks(data.blocks);
+  if (!blocks.length) throw new Error('Perfil sem blocos válidos.');
+  return { name: String(data.name || 'Perfil importado').trim().slice(0, 40) || 'Perfil importado', blocks };
+}
+
+function uberLast6Months(records = [], refDate = new Date()) {
+  const months = [];
+  for (let i = 5; i >= 0; i--) {
+    const d = new Date(refDate.getFullYear(), refDate.getMonth() - i, 1);
+    const y = d.getFullYear(), m = d.getMonth();
+    const key = `${y}-${pad(m + 1)}`;
+    const label = d.toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '');
+    const recs = records.filter(u => {
+      if (!isValidDateKey(u.date)) return false;
+      const ud = parseKey(u.date);
+      return ud.getFullYear() === y && ud.getMonth() === m;
+    });
+    const gross = recs.reduce((a, u) => a + num(u.gross), 0);
+    const costs = recs.reduce((a, u) => a + num(u.costs), 0);
+    const hours = recs.reduce((a, u) => a + num(u.hours), 0);
+    const net = gross - costs;
+    months.push({ key, label: label[0].toUpperCase() + label.slice(1), gross, costs, net, hours, perHour: hours ? net / hours : 0 });
+  }
+  return months;
+}
+
+function renderUberMonthlySVG(months, monthlyGoal = 0) {
+  const maxVal = Math.max(monthlyGoal || 0, ...months.map(m => Math.abs(m.net)), 100);
+  const W = 320, H = 136, top = 16, bottom = 30, chartH = H - top - bottom;
+  const colW = W / months.length;
+  const goalY = monthlyGoal > 0 ? (top + chartH - (Math.min(monthlyGoal, maxVal) / maxVal) * chartH) : null;
+  const bars = months.map((m, i) => {
+    const x = Math.round(i * colW + 8);
+    const bw = Math.round(colW - 16);
+    const h = Math.max(m.net !== 0 ? 3 : 0, Math.round((Math.abs(m.net) / maxVal) * chartH));
+    const y = top + chartH - h;
+    const fill = m.net < 0 ? 'var(--bad)' : (monthlyGoal > 0 && m.net >= monthlyGoal ? 'var(--ok)' : 'var(--accent)');
+    const valTxt = m.net !== 0 ? (Math.abs(m.net) >= 1000 ? (m.net / 1000).toFixed(1).replace('.0', '') + 'k' : String(Math.round(m.net))) : '';
+    const rateTxt = m.hours > 0 ? `${Math.round(m.perHour)}/h` : '';
+    return `<g>
+      <rect x="${x}" y="${y}" width="${bw}" height="${h}" rx="4" fill="${fill}"><title>${m.key}: ${money(m.net)}${m.hours ? ` (${money(m.perHour)}/h)` : ''}</title></rect>
+      ${valTxt ? `<text x="${x + bw / 2}" y="${Math.max(11, y - 4)}" text-anchor="middle" font-size="9" fill="var(--muted)">${valTxt}</text>` : ''}
+      <text x="${x + bw / 2}" y="${H - 16}" text-anchor="middle" font-size="10" fill="var(--muted)">${m.label}</text>
+      ${rateTxt ? `<text x="${x + bw / 2}" y="${H - 4}" text-anchor="middle" font-size="8" fill="var(--muted)">${rateTxt}</text>` : ''}
+    </g>`;
+  }).join('');
+  return `<svg class="chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Ganho líquido mensal do Uber nos últimos 6 meses">
+    <line x1="4" y1="${top + chartH}" x2="${W - 4}" y2="${top + chartH}" stroke="var(--border)" stroke-width="1"/>
+    ${goalY !== null ? `<line x1="4" y1="${goalY.toFixed(1)}" x2="${W - 4}" y2="${goalY.toFixed(1)}" stroke="var(--warn)" stroke-dasharray="4 3" stroke-width="1"/>` : ''}
+    ${bars}
+  </svg>`;
+}
+
+function allInterviewQuestions(state = S) {
+  return [...DEFAULT_INTERVIEW_QA, ...(Array.isArray(state?.customQuestions) ? state.customQuestions : [])];
+}
+function filterInterviewQuestions(questions, notes = {}, { topic = 'all', onlyPending = false } = {}) {
+  return questions.filter(q => {
+    if (topic !== 'all' && q.topic !== topic) return false;
+    if (onlyPending && notes[q.id]?.mastered) return false;
+    return true;
+  });
+}
+
+function isDuplicateJob(jobs = [], candidate = {}) {
+  const url = safeUrl(candidate.link || candidate.url, true);
+  const co = String(candidate.company || '').trim().toLowerCase();
+  const role = String(candidate.role || candidate.title || '').trim().toLowerCase();
+  return jobs.some(j => {
+    if (url && j.link && safeUrl(j.link, true) === url) return true;
+    return Boolean(co && role && j.company.toLowerCase() === co && j.role.toLowerCase() === role);
+  });
 }
 
 function uberLast7Days(records = [], refDate = new Date()) {
@@ -835,6 +973,11 @@ let jobsQuery = '';
 let jobsStatus = 'all';
 let roadFilterStatus = 'all';
 let roadFilterTag = 'all';
+let uberChartMode = '7d'; // '7d' | '6m'
+let studySection = 'trilha'; // 'trilha' | 'entrevista'
+let interviewTopic = 'all';
+let interviewPendingOnly = false;
+const openAnswers = new Set();
 let showAllUber = false;
 let showAllStudy = false;
 let updateReady = false;
@@ -986,6 +1129,7 @@ const views = {
     const profiles = Object.entries(S.profiles || defaultProfiles(S.blocks));
     const activeId = S.activeProfile || 'padrao';
     const l = S.blocks.filter(b => b.days.includes(rotinaDay)).sort((a, b) => toMin(a.start) - toMin(b.start));
+    const overlaps = findBlockOverlaps(S.blocks, rotinaDay);
     const e = editing === 'new' ? { id: 'new', start: '08:00', end: '09:00', cat: 'estudo', title: '', days: [rotinaDay] }
       : S.blocks.find(b => b.id === editing);
     const hours = {};
@@ -999,11 +1143,18 @@ const views = {
         <h2 style="margin:0">Perfil de rotina</h2>
         <div class="row">
           <button type="button" class="btn sm" data-action="newprofile">+ Perfil</button>
+          <button type="button" class="btn sm ghost" data-action="exportprofile" title="Exportar este perfil sem dados pessoais">Exportar</button>
+          <button type="button" class="btn sm ghost" data-action="importprofile" title="Importar perfil (.json)">Importar</button>
           ${activeId !== 'padrao' ? `<button type="button" class="btn sm danger" data-action="delprofile" data-id="${esc(activeId)}">Excluir</button>` : ''}
         </div>
       </div>
       <div class="chips" style="margin-bottom:0">${profiles.map(([pid, p]) => `<button type="button" class="chip ${pid === activeId ? 'on' : ''}" data-action="switchprofile" data-id="${esc(pid)}" aria-pressed="${pid === activeId}">${esc(p.name)}</button>`).join('')}</div>
+      <input type="file" id="importProfileFile" accept="application/json,.json" class="hidden">
     </div>
+    ${overlaps.length ? `
+    <div class="card alert">
+      <div class="small"><b>⚠️ Sobreposição de horários neste dia:</b> ${overlaps.map(([a, b]) => `${esc(a.title)} (${a.start}–${a.end}) × ${esc(b.title)} (${b.start}–${b.end})`).join(' · ')}</div>
+    </div>` : ''}
     <div class="chips">${DAYS.map((d, i) => `<button type="button" class="chip ${i === rotinaDay ? 'on' : ''}" data-action="rday" data-v="${i}" aria-pressed="${i === rotinaDay}">${d}</button>`).join('')}</div>
     ${e ? `
     <form class="card" data-form="block">
@@ -1096,7 +1247,8 @@ const views = {
         </div>
       </div>
       <p class="muted small">Vagas remotas de QA buscadas automaticamente, ordenadas pela compatibilidade com o seu perfil. Resumo por e-mail todo dia às 18h.
-        ${feed?.updatedAt ? `Atualizado em ${new Date(feed.updatedAt).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}.` : 'Ainda não carregou (precisa de internet).'}</p>
+        ${feed?.updatedAt ? `Atualizado em ${new Date(feed.updatedAt).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}.` : 'Ainda não carregou (precisa de internet).'}
+        ${feed?.stats ? ` · ${feed.stats.highFit} alta(s) · ${feed.stats.sourcesOk}/${feed.stats.sourcesOk + feed.stats.sourcesFailed} fontes ativas.` : ''}</p>
       <div class="grid2" style="margin-bottom:8px">
         <input type="search" data-filter="feedQuery" aria-label="Buscar vagas encontradas" placeholder="Buscar título, empresa, skill..." value="${esc(feedQuery)}">
         <div class="grid2">
@@ -1181,8 +1333,14 @@ const views = {
         <div class="muted small" style="margin-top:4px">${wNet >= goal ? 'Meta da semana batida! 🎉' : `Faltam ${money(goal - wNet)}`}</div>`
         : '<p class="muted small">Defina o total das contas do mês na aba <b>Eu</b> para ver sua meta semanal.</p>'}
       <div class="muted small" style="margin-top:8px">Mês atual: <b>${money(mNet)}</b> líquido${num(S.settings.monthlyBills) ? ` de ${money(S.settings.monthlyBills)} em contas` : ''}${mH ? ` · ${money(mNet / mH)}/h` : ''}${mKm ? ` · ${money(mNet / mKm)}/km` : ''}.</div>
-      <h3>Últimos 7 dias (líquido)</h3>
-      <div class="chart-wrap">${renderUberChartSVG(days7, goal ? goal / 6 : 0)}</div>
+      <div class="row between" style="margin-top:12px">
+        <h3 style="margin:0">${uberChartMode === '6m' ? 'Últimos 6 meses (líquido e R$/h)' : 'Últimos 7 dias (líquido)'}</h3>
+        <div class="row">
+          <button type="button" class="chip ${uberChartMode === '7d' ? 'on' : ''}" data-action="uberchart" data-v="7d">7 dias</button>
+          <button type="button" class="chip ${uberChartMode === '6m' ? 'on' : ''}" data-action="uberchart" data-v="6m">6 meses</button>
+        </div>
+      </div>
+      <div class="chart-wrap">${uberChartMode === '6m' ? renderUberMonthlySVG(uberLast6Months(S.uber), num(S.settings.monthlyBills)) : renderUberChartSVG(days7, goal ? goal / 6 : 0)}</div>
     </div>
     <form class="card" data-form="uber">
       <div class="row between" style="margin-bottom:8px">
@@ -1227,7 +1385,58 @@ const views = {
     const es = editingStudy ? S.study.find(s => s.id === editingStudy) : null;
     const tm = S.timer || defaultTimer();
     const elapsed = timerElapsedSec(tm);
+    const allQs = allInterviewQuestions(S);
+    const masteredCount = allQs.filter(q => S.interviewNotes?.[q.id]?.mastered).length;
+    const topics = [...new Set(allQs.map(q => q.topic))];
+    const filteredQs = filterInterviewQuestions(allQs, S.interviewNotes, { topic: interviewTopic, onlyPending: interviewPendingOnly });
     return `
+    <div class="chips">
+      <button type="button" class="chip ${studySection === 'trilha' ? 'on' : ''}" data-action="studysec" data-v="trilha">📚 Trilha e sessões</button>
+      <button type="button" class="chip ${studySection === 'entrevista' ? 'on' : ''}" data-action="studysec" data-v="entrevista">🎤 Revisão de Entrevista (${masteredCount}/${allQs.length})</button>
+    </div>
+    ${studySection === 'entrevista' ? `
+    <div class="card">
+      <div class="row between" style="margin-bottom:8px">
+        <h2 style="margin:0">🎤 Flashcards QA / SDET / C# / IA</h2>
+        <span class="muted small">Dominadas: <b>${masteredCount}/${allQs.length}</b></span>
+      </div>
+      <p class="muted small">Pratique em voz alta, revele a resposta-guia e anote seu exemplo prático (STAR) — tudo salvo só no aparelho.</p>
+      <div class="chips">
+        <button type="button" class="chip ${interviewTopic === 'all' ? 'on' : ''}" data-action="iqtopic" data-v="all">Todos</button>
+        ${topics.map(tp => `<button type="button" class="chip ${interviewTopic === tp ? 'on' : ''}" data-action="iqtopic" data-v="${esc(tp)}">${esc(tp)}</button>`).join('')}
+        <button type="button" class="chip ${interviewPendingOnly ? 'on' : ''}" data-action="iqpending">Só para revisar</button>
+      </div>
+      ${filteredQs.map(item => {
+        const st = S.interviewNotes?.[item.id] || {};
+        const isOpen = openAnswers.has(item.id);
+        const isCustom = !DEFAULT_INTERVIEW_QA.some(d => d.id === item.id);
+        return `
+        <div class="flashcard ${st.mastered ? 'mastered' : ''}">
+          <div class="row between">
+            <span class="tag">${esc(item.topic)}</span>
+            <div class="row">
+              <button type="button" class="btn sm ${st.mastered ? 'primary' : 'ghost'}" data-action="iqmaster" data-id="${esc(item.id)}">${st.mastered ? '✓ Domino' : 'Revisar'}</button>
+              ${isCustom ? `<button type="button" class="icon" data-action="deliq" data-id="${esc(item.id)}" title="Excluir pergunta" aria-label="Excluir pergunta">🗑️</button>` : ''}
+            </div>
+          </div>
+          <div class="flash-q">${esc(item.q)}</div>
+          <button type="button" class="btn sm" data-action="iqreveal" data-id="${esc(item.id)}">${isOpen ? 'Ocultar resposta-guia' : 'Mostrar resposta-guia'}</button>
+          ${isOpen ? `<div class="flash-a">${esc(item.a || 'Sem resposta-guia cadastrada.')}</div>` : ''}
+          <label style="margin-top:8px;margin-bottom:0">Minha resposta / caso prático (STAR)
+            <textarea data-iqnote="${esc(item.id)}" placeholder="Ex.: No IAtec enfrentei... fiz... resultado foi...">${esc(st.note || '')}</textarea>
+          </label>
+        </div>`;
+      }).join('') || '<p class="muted">Nenhuma pergunta neste filtro. Parabéns pelo domínio! 🎉</p>'}
+    </div>
+    <form class="card" data-form="customq">
+      <h2>Adicionar pergunta de entrevista</h2>
+      <div class="grid2">
+        <label>Tema<select name="topic">${['QA', 'Automação', 'C#/.NET', 'API & SQL', 'IA & CI/CD', 'Comportamental'].map(t => `<option>${t}</option>`).join('')}</select></label>
+        <label>Pergunta<input name="q" required placeholder="Ex.: Como testar webhooks assíncronos?"></label>
+      </div>
+      <label>Resposta-guia (opcional)<textarea name="a" placeholder="Pontos-chave para lembrar na hora..."></textarea></label>
+      <button class="btn primary full" type="submit">Adicionar pergunta</button>
+    </form>` : `
     <div class="card">
       ${feed?.market?.length ? `
       <h2>📊 O que o mercado de QA está pedindo</h2>
@@ -1294,7 +1503,7 @@ const views = {
           <button class="icon" data-action="delstudy" data-id="${esc(s.id)}" title="Excluir sessão" aria-label="Excluir sessão">🗑️</button>
         </span></div>`).join('') || '<p class="muted">Nenhuma sessão ainda.</p>'}
       ${sorted.length > 15 ? `<button class="btn ghost full" style="margin-top:8px" data-action="togglestudy">${showAllStudy ? 'Mostrar apenas 15 mais recentes' : `Ver todas (${sorted.length})`}</button>` : ''}
-    </div>`;
+    </div>`}`;
   },
 
   eu() {
@@ -1513,6 +1722,27 @@ function exportUberCSV() {
     });
   download(`rotina-uber-${dkey()}.csv`, toCSV(['Data', 'Horas', 'Bruto (R$)', 'Gastos (R$)', 'Líquido (R$)', 'Km'], rows), 'text/csv;charset=utf-8');
   showToast('CSV do Uber exportado.');
+}
+function exportProfile() {
+  const activeId = S.activeProfile || 'padrao';
+  const name = S.profiles?.[activeId]?.name || 'Rotina';
+  const slug = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'rotina';
+  download(`rotina-perfil-${slug}.json`, serializeRoutineProfile(name, S.blocks), 'application/json');
+  showToast(`Perfil "${name}" exportado (sem dados pessoais).`);
+}
+function importProfileFile(file) {
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const prof = parseRoutineProfile(r.result);
+      const pid = 'p_' + newId();
+      S.profiles[pid] = { name: prof.name, blocks: prof.blocks };
+      switchRoutineProfile(S, pid);
+      save(); render();
+      showToast(`Perfil "${prof.name}" importado (${prof.blocks.length} blocos).`);
+    } catch (e) { alert('Não consegui importar este perfil: ' + e.message); }
+  };
+  r.readAsText(file);
 }
 function exportBackup() {
   S.lastBackup = new Date().toISOString(); save();
@@ -1766,10 +1996,35 @@ function initBrowser() {
       case 'togglefeed': showAllFeed = !showAllFeed; render(); return;
       case 'toggleuber': showAllUber = !showAllUber; render(); return;
       case 'togglestudy': showAllStudy = !showAllStudy; render(); return;
+      case 'uberchart': uberChartMode = t.dataset.v === '6m' ? '6m' : '7d'; render(); return;
+      case 'studysec': studySection = t.dataset.v === 'entrevista' ? 'entrevista' : 'trilha'; render(); return;
+      case 'iqtopic': interviewTopic = t.dataset.v || 'all'; render(); return;
+      case 'iqpending': interviewPendingOnly = !interviewPendingOnly; render(); return;
+      case 'iqreveal': {
+        if (openAnswers.has(id)) openAnswers.delete(id); else openAnswers.add(id);
+        render(); return;
+      }
+      case 'iqmaster': {
+        const cur = S.interviewNotes[id] = S.interviewNotes[id] || { note: '', mastered: false };
+        cur.mastered = !cur.mastered;
+        save(); render(); return;
+      }
+      case 'deliq': {
+        if (!confirm('Excluir esta pergunta personalizada?')) return;
+        S.customQuestions = (S.customQuestions || []).filter(q => q.id !== id);
+        delete S.interviewNotes[id];
+        save(); render(); showToast('Pergunta excluída.'); return;
+      }
+      case 'exportprofile': exportProfile(); return;
+      case 'importprofile': $('#importProfileFile')?.click(); return;
       case 'reloadapp': location.reload(); return;
       case 'feedapply': {
         const j = (feed?.jobs || []).find(x => x.id === id); if (!j) return;
-        S.jobs.push({ id: newId(), date: k, company: j.company || j.src, role: j.title, link: safeUrl(j.url, false), status: 'Enviado', notes: `via ${j.src}` });
+        const candidate = { company: j.company || j.src, role: j.title, link: safeUrl(j.url, false) };
+        if (isDuplicateJob(S.jobs, candidate) && !confirm('Essa vaga já está em Minhas candidaturas. Registrar novamente?')) {
+          S.feedHidden[id] = true; save(); render(); return;
+        }
+        S.jobs.push({ id: newId(), date: k, ...candidate, status: 'Enviado', notes: `via ${j.src}` });
         S.feedHidden[id] = true;
         save(); render();
         showToast('Candidatura registrada!');
@@ -1822,6 +2077,7 @@ function initBrowser() {
   document.addEventListener('change', e => {
     const t = e.target;
     if (t.id === 'importFile' && t.files[0]) { importBackup(t.files[0]); t.value = ''; return; }
+    if (t.id === 'importProfileFile' && t.files[0]) { importProfileFile(t.files[0]); t.value = ''; return; }
     const ch = t.dataset.change; if (!ch) return;
     if (ch === 'daychip') { t.parentNode?.classList.toggle('on', t.checked); return; }
     if (ch === 'feedFit') { feedFit = t.value; showAllFeed = false; const el = $('#feed-list'); if (el) el.innerHTML = renderFeedListHtml(); return; }
@@ -1843,6 +2099,12 @@ function initBrowser() {
     }
     const mf = e.target.dataset.mail;
     if (mf && mailDraft) mailDraft[mf] = e.target.value;
+    const iqId = e.target.dataset.iqnote;
+    if (iqId) {
+      const cur = S.interviewNotes[iqId] = S.interviewNotes[iqId] || { note: '', mastered: false };
+      cur.note = e.target.value;
+      save();
+    }
   });
 
   document.addEventListener('submit', e => {
@@ -1895,6 +2157,12 @@ function initBrowser() {
       S.study.push({ id: newId(), ...data });
     } else if (kind === 'road') {
       S.roadmap.push({ id: newId(), text: v.text.trim(), done: false });
+    } else if (kind === 'customq') {
+      const q = (v.q || '').trim();
+      if (!q) return;
+      S.customQuestions = S.customQuestions || [];
+      S.customQuestions.push({ id: 'cq_' + newId(), topic: (v.topic || 'QA').trim(), q, a: (v.a || '').trim() });
+      save(); render(); showToast('Pergunta adicionada!'); return;
     } else if (kind === 'settings') {
       if (['system', 'dark', 'light'].includes(v.theme)) S.settings.theme = v.theme;
       S.settings.monthlyBills = nonNeg(v.monthlyBills);
@@ -1982,13 +2250,14 @@ if (typeof document !== 'undefined') {
   S = defaultState();
   module.exports = {
     num, nonNeg, safeUrl, normalizeInputUrl, esc, dkey, isValidDateKey, parseKey, toMin, dayOfYear, daysAgo, fmtDate,
-    blockDurationMin, isBlockNow, isOvernightSpillover, defaultBlocks, defaultProfiles,
-    switchRoutineProfile, createRoutineProfile, deleteRoutineProfile,
+    blockDurationMin, isBlockNow, isOvernightSpillover, findBlockOverlaps, defaultBlocks, defaultProfiles,
+    switchRoutineProfile, createRoutineProfile, deleteRoutineProfile, serializeRoutineProfile, parseRoutineProfile,
     defaultState, defaultTimer, normalizeState,
     formatPretensao, cleanJobTitle, buildMail, exportICSContent, pruneFeedHidden,
-    filterFeedJobs, filterMyJobs, jobFunnel, timerElapsedSec, timerDisplaySec, formatTimer,
-    roadmapTag, roadmapByTrack, filterRoadmap, uberLast7Days, renderUberChartSVG, consistencyLast14,
-    dueBlockNotifications, monthReport, renderMonthlyReportHTML,
+    filterFeedJobs, filterMyJobs, isDuplicateJob, jobFunnel, timerElapsedSec, timerDisplaySec, formatTimer,
+    roadmapTag, roadmapByTrack, filterRoadmap, uberLast7Days, renderUberChartSVG, uberLast6Months, renderUberMonthlySVG,
+    allInterviewQuestions, filterInterviewQuestions, DEFAULT_INTERVIEW_QA,
+    consistencyLast14, dueBlockNotifications, monthReport, renderMonthlyReportHTML,
     csvCell, toCSV, summarizeBackup, resolveTheme,
     blocksFor, completion, streak, lowMoodStreak, weekSummary,
     setState: st => { S = st; },

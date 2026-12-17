@@ -121,6 +121,11 @@ a { color: var(--accent); }
 .funnel-label { width: 108px; font-size: .82rem; color: var(--muted); flex: none; }
 .funnel-count { width: 32px; text-align: right; font-size: .82rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 
+.flashcard { background: var(--card2); border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 10px; }
+.flashcard.mastered { border-color: var(--ok); }
+.flash-q { font-weight: 600; margin: 4px 0 8px; }
+.flash-a { background: var(--card); border-left: 3px solid var(--accent); padding: 8px 10px; border-radius: 6px; margin: 8px 0; font-size: .88rem; }
+
 .print-only { display: none; }
 
 .chip:has(input:focus-visible),

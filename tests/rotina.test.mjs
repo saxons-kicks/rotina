@@ -285,9 +285,9 @@ test('vagas.mjs: goodTitle(), isLocationOk(), slugify(), isSafeHttpUrl() e extra
 });
 
 /* ---------- 4. Qualidade PWA, Acessibilidade WCAG AA e Privacidade ---------- */
-test('PWA: sw.js está em rotina-v10, style.css tem @media print e manifest.webmanifest separa purposes', () => {
+test('PWA: sw.js está em rotina-v11, style.css tem @media print e manifest.webmanifest separa purposes', () => {
   const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
-  assert.match(sw, /const VERSION = 'rotina-v10';/);
+  assert.match(sw, /const VERSION = 'rotina-v11';/);
   const css = readFileSync(new URL('../style.css', import.meta.url), 'utf8');
   assert.match(css, /@media print/);
   const manifest = JSON.parse(readFileSync(new URL('../manifest.webmanifest', import.meta.url), 'utf8'));
@@ -539,4 +539,92 @@ test('DOM simulado: todas as 6 abas, alternância de tema e fluxos interativos r
   const restarted = JSON.parse(store.get('rotina.v1'));
   assert.equal(restarted.timer.running, true);
   assert.equal(restarted.timer.elapsedSec, 0);
+
+  // Fase 4: alterna Uber para gráfico 6 meses e Estudo para flashcards de entrevista
+  listeners.click({ target: { closest: () => ({ dataset: { tab: 'uber' } }) } });
+  listeners.click({ target: { closest: () => ({ dataset: { action: 'uberchart', v: '6m' } }) } });
+  assert.match(els['#view'].innerHTML, /Últimos 6 meses/);
+
+  listeners.click({ target: { closest: () => ({ dataset: { tab: 'estudo' } }) } });
+  listeners.click({ target: { closest: () => ({ dataset: { action: 'studysec', v: 'entrevista' } }) } });
+  assert.match(els['#view'].innerHTML, /Flashcards QA/);
+  listeners.click({ target: { closest: () => ({ dataset: { action: 'iqreveal', id: 'iq1' } }) } });
+  assert.match(els['#view'].innerHTML, /off-by-one/);
+});
+
+/* ---------- 6. Fase 4 — Flashcards, 6 meses, perfis portáteis e static analysis ---------- */
+test('Fase 4 (BUG-12, BUG-13): buildMail ignora webmail, streak(refDate) determinístico e findBlockOverlaps()', () => {
+  const webmail = app.buildMail('QA Pleno\nmaria.rh@gmail.com', { salaryCLT: 0, salaryPJ: 0, phone: '', emailTemplate: '{vaga}' });
+  assert.equal(webmail.company, '');
+  const corp = app.buildMail('QA Pleno\nrecrutamento@nubank.com.br', { salaryCLT: 0, salaryPJ: 0, phone: '', emailTemplate: '{vaga}' });
+  assert.equal(corp.company, 'nubank');
+
+  const st = app.defaultState();
+  st.blocks = [{ id: 'b1', start: '08:00', end: '09:00', cat: 'estudo', title: 'A', days: [0, 1, 2, 3, 4, 5, 6] }];
+  st.checks = { '2026-12-15': { b1: true }, '2026-12-16': { b1: true }, '2026-12-17': { b1: true } };
+  app.setState(st);
+  assert.equal(app.streak(new Date(2026, 11, 17)), 3);
+
+  const overlaps = app.findBlockOverlaps([
+    { id: '1', start: '09:00', end: '11:00', title: 'Uber', days: [1] },
+    { id: '2', start: '10:30', end: '12:00', title: 'Vagas', days: [1] },
+    { id: '3', start: '12:00', end: '13:00', title: 'Almoço', days: [1] },
+  ], 1);
+  assert.equal(overlaps.length, 1);
+  assert.equal(overlaps[0][0].id, '1');
+  assert.equal(overlaps[0][1].id, '2');
+});
+
+test('Fase 4 (RT-022): serializeRoutineProfile() e parseRoutineProfile() preservam blocos sem dados pessoais', () => {
+  const json = app.serializeRoutineProfile('Rotina QA', [{ id: 'x1', start: '08:00', end: '09:00', cat: 'estudo', title: 'Playwright', days: [1, 3, 5] }]);
+  assert.doesNotMatch(json, /salaryCLT|phone|mood|uber/);
+  const parsed = app.parseRoutineProfile(json);
+  assert.equal(parsed.name, 'Rotina QA');
+  assert.equal(parsed.blocks.length, 1);
+  assert.throws(() => app.parseRoutineProfile('{"type":"wrong","blocks":[]}'));
+});
+
+test('Fase 4 (RT-023): uberLast6Months() e renderUberMonthlySVG() agregam líquido e R$/h por mês', () => {
+  const ref = new Date(2026, 11, 17);
+  const recs = [
+    { date: '2026-12-10', hours: 10, gross: 500, costs: 100 },
+    { date: '2026-11-20', hours: 8, gross: 400, costs: 80 },
+    { date: '2026-07-05', hours: 5, gross: 200, costs: 50 },
+  ];
+  const months = app.uberLast6Months(recs, ref);
+  assert.equal(months.length, 6);
+  assert.equal(months[5].key, '2026-12');
+  assert.equal(months[5].net, 400);
+  assert.equal(months[5].perHour, 40);
+  assert.equal(months[4].net, 320);
+  assert.equal(months[0].key, '2026-07');
+  const svg = app.renderUberMonthlySVG(months, 3000);
+  assert.match(svg, /40\/h/);
+  assert.match(svg, /stroke-dasharray/);
+});
+
+test('Fase 4 (RT-024, RT-025): flashcards de entrevista, isDuplicateJob() e vagas.parseQaBrasilIssueTitle()', () => {
+  const st = app.defaultState();
+  st.customQuestions = [{ id: 'cq_1', topic: 'QA', q: 'Pergunta própria?', a: 'Resposta própria.' }];
+  const all = app.allInterviewQuestions(st);
+  assert.equal(all.length, app.DEFAULT_INTERVIEW_QA.length + 1);
+  const qaOnly = app.filterInterviewQuestions(all, { iq1: { mastered: true } }, { topic: 'QA', onlyPending: true });
+  assert.ok(qaOnly.every(q => q.topic === 'QA' && q.id !== 'iq1'));
+
+  assert.equal(app.isDuplicateJob([{ company: 'Acme', role: 'QA Pleno', link: 'https://a.com/1' }], { link: 'https://a.com/1' }), true);
+  assert.equal(app.isDuplicateJob([{ company: 'Acme', role: 'QA Pleno', link: '' }], { company: 'acme', role: 'qa pleno' }), true);
+  assert.equal(app.isDuplicateJob([{ company: 'Acme', role: 'QA Pleno', link: '' }], { company: 'Beta', role: 'QA Pleno' }), false);
+
+  assert.deepEqual(vagas.parseQaBrasilIssueTitle('[Remoto][CLT] QA Pleno @ Nubank'), { title: 'QA Pleno', company: 'Nubank' });
+  assert.deepEqual(vagas.parseQaBrasilIssueTitle('[Remoto] SDET Sênior | Empresa Tech'), { title: 'SDET Sênior', company: 'Empresa Tech' });
+  assert.equal(vagas.extractApplyEmail('erro@sentry.io | dev@example.com | vagas@empresa.com.br'), 'vagas@empresa.com.br');
+});
+
+test('Fase 4 (RT-026): auditoria estática de segurança bloqueia eval, new Function e document.write', () => {
+  for (const rel of ['app.js', 'sw.js', 'scripts/vagas.mjs']) {
+    const src = readFileSync(new URL('../' + rel, import.meta.url), 'utf8');
+    assert.ok(!/\beval\s*\(/.test(src), `Uso proibido de eval() em ${rel}`);
+    assert.ok(!/\bnew\s+Function\s*\(/.test(src), `Uso proibido de new Function() em ${rel}`);
+    assert.ok(!/document\.write\s*\(/.test(src), `Uso proibido de document.write() em ${rel}`);
+  }
 });
