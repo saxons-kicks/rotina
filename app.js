@@ -327,6 +327,21 @@ function deleteRoutineProfile(state, profileId) {
   }
   return true;
 }
+function duplicateBlock(state, blockId) {
+  const src = (state?.blocks || []).find(b => b.id === blockId);
+  if (!src) return null;
+  const copy = {
+    ...src,
+    id: newId(),
+    title: `${src.title} (cópia)`.slice(0, 80),
+    days: [...src.days],
+  };
+  state.blocks.push(copy);
+  if (state.activeProfile && state.profiles?.[state.activeProfile]) {
+    state.profiles[state.activeProfile].blocks = sanitizeBlocks(state.blocks);
+  }
+  return copy;
+}
 function syncActiveProfile() {
   if (!S?.profiles) return;
   if (!S.activeProfile || !S.profiles[S.activeProfile]) S.activeProfile = 'padrao';
@@ -407,15 +422,19 @@ function normalizeState(saved) {
   const fallbackDate = dkey();
   st.jobs = (Array.isArray(st.jobs) ? st.jobs : [])
     .filter(j => j && typeof j === 'object')
-    .map(j => ({
-      id: String(j.id || newId()),
-      date: isValidDateKey(j.date) ? j.date : fallbackDate,
-      company: String(j.company ?? '').trim(),
-      role: String(j.role ?? '').trim(),
-      link: safeUrl(j.link, true),
-      status: JOB_STATUS.includes(j.status) ? j.status : 'Enviado',
-      notes: String(j.notes ?? ''),
-    }));
+    .map(j => {
+      const notes = String(j.notes ?? '');
+      return {
+        id: String(j.id || newId()),
+        date: isValidDateKey(j.date) ? j.date : fallbackDate,
+        company: String(j.company ?? '').trim(),
+        role: String(j.role ?? '').trim(),
+        link: safeUrl(j.link, true),
+        status: JOB_STATUS.includes(j.status) ? j.status : 'Enviado',
+        notes,
+        tags: parseJobTags(j.tags, notes),
+      };
+    });
   st.uber = (Array.isArray(st.uber) ? st.uber : [])
     .filter(u => u && typeof u === 'object')
     .map(u => ({
@@ -680,15 +699,72 @@ function filterFeedJobs(jobs, feedHidden = {}, { query = '', fit = 'all', src = 
   }).sort((a, b) => (b.score ?? 0) - (a.score ?? 0) || String(b.firstSeen).localeCompare(String(a.firstSeen)));
 }
 
-function filterMyJobs(jobs, { query = '', status = 'all' } = {}, refDate = new Date()) {
+function parseJobTags(rawTags, notes = '') {
+  const tokens = [];
+  if (Array.isArray(rawTags)) {
+    for (const t of rawTags) tokens.push(String(t ?? ''));
+  } else if (typeof rawTags === 'string' && rawTags.trim()) {
+    for (const part of rawTags.split(/[,;\n]+/)) tokens.push(part);
+  }
+  if (typeof notes === 'string' && notes.includes('#')) {
+    const rx = /(?:^|[\s,(])#([a-zA-Z0-9À-ÿ_+.-]+(?:#)?)/g;
+    let m;
+    while ((m = rx.exec(notes))) tokens.push(m[1]);
+  }
+  const seen = new Set();
+  const out = [];
+  for (const raw of tokens) {
+    const clean = raw.trim().replace(/^#+/, '').replace(/[.,;!?)]+$/, '').toLowerCase().slice(0, 24);
+    if (!clean || seen.has(clean)) continue;
+    seen.add(clean);
+    out.push(clean);
+    if (out.length >= 8) break;
+  }
+  return out;
+}
+function allJobTags(jobs = []) {
+  const counts = new Map();
+  for (const j of jobs || []) {
+    for (const tg of parseJobTags(j.tags, j.notes)) {
+      counts.set(tg, (counts.get(tg) || 0) + 1);
+    }
+  }
+  return [...counts.entries()]
+    .map(([tag, count]) => ({ tag, count }))
+    .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag));
+}
+function formatMinutesShort(mins) {
+  const m = Math.max(0, Math.round(Number(mins) || 0));
+  if (m < 60) return `${m} min`;
+  const h = Math.floor(m / 60), r = m % 60;
+  return r ? `${h}h ${r}min` : `${h}h`;
+}
+function currentAndNextBlock(blocks = [], nowMin = 0) {
+  const sorted = [...(blocks || [])]
+    .filter(b => isValidTime(b.start) && isValidTime(b.end))
+    .sort((a, b) => toMin(a.start) - toMin(b.start));
+  const current = sorted.find(b => isBlockNow(b, nowMin)) || null;
+  let remainingMin = null;
+  if (current) {
+    const s = toMin(current.start), e = toMin(current.end);
+    remainingMin = e > s ? (e - nowMin) : (1440 - nowMin + e);
+  }
+  const next = sorted.find(b => b !== current && toMin(b.start) > nowMin) || null;
+  const startsInMin = next ? (toMin(next.start) - nowMin) : null;
+  return { current, remainingMin, next, startsInMin };
+}
+function filterMyJobs(jobs, { query = '', status = 'all', tag = 'all' } = {}, refDate = new Date()) {
   const q = String(query || '').trim().toLowerCase();
+  const tg = String(tag || 'all').trim().toLowerCase();
   const isStale = j => ['Enviado', 'Em análise'].includes(j.status) && daysAgo(j.date, refDate) >= 7;
   return [...(jobs || [])].filter(j => {
     if (status === 'processo' && !['Entrevista', 'Teste técnico', 'Proposta'].includes(j.status)) return false;
     else if (status === 'stale' && !isStale(j)) return false;
     else if (!['all', 'processo', 'stale'].includes(status) && j.status !== status) return false;
+    const jTags = parseJobTags(j.tags, j.notes);
+    if (tg !== 'all' && !jTags.includes(tg)) return false;
     if (q) {
-      const hay = `${j.company || ''} ${j.role || ''} ${j.notes || ''} ${j.status || ''}`.toLowerCase();
+      const hay = `${j.company || ''} ${j.role || ''} ${j.notes || ''} ${j.status || ''} ${jTags.join(' ')}`.toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;
@@ -1151,6 +1227,7 @@ let feedSrc = 'all';
 let showAllFeed = false;
 let jobsQuery = '';
 let jobsStatus = 'all';
+let jobsTag = 'all';
 let roadFilterStatus = 'all';
 let roadFilterTag = 'all';
 let uberChartMode = '7d'; // '7d' | '6m'
@@ -1189,7 +1266,7 @@ function renderFeedListHtml() {
 }
 
 function renderMyJobsListHtml() {
-  const jobs = filterMyJobs(S.jobs, { query: jobsQuery, status: jobsStatus });
+  const jobs = filterMyJobs(S.jobs, { query: jobsQuery, status: jobsStatus, tag: jobsTag });
   if (!jobs.length) {
     return S.jobs.length
       ? '<p class="muted">Nenhuma candidatura corresponde ao filtro.</p>'
@@ -1198,11 +1275,13 @@ function renderMyJobsListHtml() {
   return jobs.map(j => {
     const href = safeUrl(j.link, true);
     const fup = staleJob(j) ? followUpMail(j) : '';
+    const tags = parseJobTags(j.tags, j.notes);
     return `
     <div class="item">
       <div class="row between"><b>${esc(j.company)}</b><span class="muted small">${fmtDate(j.date)}</span></div>
       <div class="muted">${esc(j.role)} ${href ? `· <a href="${esc(href)}" target="_blank" rel="noopener">abrir</a>` : ''}</div>
       ${j.notes ? `<div class="muted small">${esc(j.notes)}</div>` : ''}
+      ${tags.length ? `<div class="row" style="margin-top:4px;gap:4px">${tags.map(tg => `<button type="button" class="tag tag-btn ${jobsTag === tg ? 'on' : ''}" data-action="jobstag" data-v="${esc(tg)}">#${esc(tg)}</button>`).join('')}</div>` : ''}
       ${staleJob(j) ? `<div class="small" style="color:var(--warn)">⏰ Sem resposta há ${daysAgo(j.date)} dias.${fup ? ` <a href="${esc(fup)}">Mandar follow-up</a> ·` : ''} <a href="#" data-action="noanswer" data-id="${esc(j.id)}">marcar "Sem resposta"</a></div>` : ''}
       <div class="row" style="margin-top:6px">
         <select data-change="jobstatus" data-id="${esc(j.id)}" aria-label="Status de ${esc(j.company)}" style="width:auto">${JOB_STATUS.map(s => `<option ${s === j.status ? 'selected' : ''}>${s}</option>`).join('')}</select>
@@ -1223,6 +1302,7 @@ const views = {
     const presentCats = [...new Set(l.map(b => b.cat).filter(cat => CATS[cat]))];
     const activeCat = hojeCat !== 'all' && presentCats.includes(hojeCat) ? hojeCat : 'all';
     const shownBlocks = activeCat === 'all' ? l : l.filter(b => b.cat === activeCat);
+    const focus = currentAndNextBlock(l, nm);
     return `
     ${updateReady ? `
     <div class="card alert row between">
@@ -1239,6 +1319,15 @@ const views = {
       <p class="quote">“${esc(PHRASES[doy % PHRASES.length])}”</p>
       <div class="muted">📖 Leitura de hoje: <b>${READINGS[doy % READINGS.length]}</b></div>
     </div>
+
+    ${focus.current || focus.next ? (() => {
+      const curCat = focus.current ? (CATS[focus.current.cat] || CATS.descanso) : null;
+      const nxtCat = focus.next ? (CATS[focus.next.cat] || CATS.descanso) : null;
+      return `
+    <div class="card">
+      ${focus.current ? `<div class="small"><b>⏱️ Agora:</b> ${curCat.i} ${esc(focus.current.title)} <span class="muted">(${focus.current.start}–${focus.current.end} · termina em ${formatMinutesShort(focus.remainingMin)})</span></div>` : ''}
+      ${focus.next ? `<div class="${focus.current ? 'muted ' : ''}small" style="${focus.current ? 'margin-top:4px' : ''}"><b>⏭️ Próximo em ${formatMinutesShort(focus.startsInMin)}:</b> ${nxtCat.i} ${esc(focus.next.title)} (${focus.next.start}–${focus.next.end})</div>` : ''}
+    </div>`; })() : ''}
 
     ${now.getDay() === 0 ? (() => {
       const w = weekSummary(now);
@@ -1311,7 +1400,7 @@ const views = {
       ${S.minimal[k] ? `<p class="muted small">Hoje vale o mínimo: Deus, trabalho e família. E mande <b>pelo menos 1</b> currículo se conseguir. Tudo bem.</p>` : ''}
       ${presentCats.length > 1 ? `<div class="chips" role="group" aria-label="Filtrar blocos de hoje por categoria">
         <button type="button" class="chip ${activeCat === 'all' ? 'on' : ''}" data-action="hojecat" data-v="all">Todos (${l.length})</button>
-        ${presentCats.map(ck => `<button type="button" class="chip ${activeCat === ck ? 'on' : ''}" data-action="hojecat" data-v="${esc(ck)}">${CATS[ck].i} ${esc(CATS[ck].l)}</button>`).join('')}
+        ${presentCats.map(ck => `<button type="button" class="chip ${activeCat === ck ? 'on' : ''}" data-action="hojecat" data-v="${esc(ck)}">${CATS[ck].i} ${esc(CATS[ck].n)}</button>`).join('')}
       </div>` : ''}
       ${shownBlocks.length ? shownBlocks.map(b => {
         const cat = CATS[b.cat] || CATS.descanso;
@@ -1369,6 +1458,7 @@ const views = {
       <div class="row">
         <button class="btn primary" type="submit">Salvar</button>
         <button class="btn ghost" type="button" data-action="cancel">Cancelar</button>
+        ${editing !== 'new' ? `<button class="btn" type="button" data-action="dupblock" data-id="${esc(e.id)}">Duplicar</button>` : ''}
         ${editing !== 'new' ? `<button class="btn danger" type="button" data-action="delblock" data-id="${esc(e.id)}" style="margin-left:auto">Excluir</button>` : ''}
       </div>
     </form>` : ''}
@@ -1401,6 +1491,7 @@ const views = {
     const sources = [...new Set((feed?.jobs || []).map(j => j.src).filter(Boolean))].sort();
     const hiddenCount = Object.keys(S.feedHidden || {}).length;
     const ej = editingJob ? S.jobs.find(j => j.id === editingJob) : null;
+    const jobTagsList = allJobTags(S.jobs);
     return `
     <div class="grid3">
       <div class="stat"><b>${jobsOn(k)}/${S.settings.jobsPerDay}</b><small>hoje</small></div>
@@ -1479,7 +1570,8 @@ const views = {
         <label>Data<input name="date" type="date" value="${esc(ej?.date || k)}" required></label>
         <label>Status<select name="status">${JOB_STATUS.map(s => `<option ${s === ej?.status ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
       </div>
-      <label>Anotações<input name="notes" placeholder="Recrutador, salário, próximos passos..." value="${esc(ej?.notes || '')}"></label>
+      <label>Anotações<input name="notes" placeholder="Recrutador, salário, próximos passos ou #tags..." value="${esc(ej?.notes || '')}"></label>
+      <label>Tags (separadas por vírgula, opcional)<input name="tags" placeholder="c#, remoto-exterior, indicação" value="${esc((ej?.tags || []).join(', '))}"></label>
       <button class="btn primary full" type="submit">${ej ? 'Salvar alterações' : 'Adicionar'}</button>
     </form>
     <div class="card">
@@ -1496,6 +1588,10 @@ const views = {
           <option value="stale" ${jobsStatus === 'stale' ? 'selected' : ''}>Sem resposta (7+ dias)</option>
           ${JOB_STATUS.map(s => `<option value="${esc(s)}" ${jobsStatus === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}
         </select>
+      </div>` : ''}
+      ${jobTagsList.length ? `<div class="chips" role="group" aria-label="Filtrar candidaturas por tag">
+        <button type="button" class="chip ${jobsTag === 'all' ? 'on' : ''}" data-action="jobstag" data-v="all">Todas tags</button>
+        ${jobTagsList.map(x => `<button type="button" class="chip ${jobsTag === x.tag ? 'on' : ''}" data-action="jobstag" data-v="${esc(x.tag)}">#${esc(x.tag)} (${x.count})</button>`).join('')}
       </div>` : ''}
       <div id="jobs-list">${renderMyJobsListHtml()}</div>
     </div>
@@ -1989,8 +2085,8 @@ function exportICS() {
 function exportJobsCSV() {
   const rows = [...S.jobs]
     .sort((a, b) => b.date.localeCompare(a.date))
-    .map(j => [j.date, j.company, j.role, j.status, j.link, j.notes]);
-  download(`rotina-candidaturas-${dkey()}.csv`, toCSV(['Data', 'Empresa', 'Vaga', 'Status', 'Link', 'Anotações'], rows), 'text/csv;charset=utf-8');
+    .map(j => [j.date, j.company, j.role, j.status, j.link, parseJobTags(j.tags, j.notes).map(tg => '#' + tg).join(', '), j.notes]);
+  download(`rotina-candidaturas-${dkey()}.csv`, toCSV(['Data', 'Empresa', 'Vaga', 'Status', 'Link', 'Tags', 'Anotações'], rows), 'text/csv;charset=utf-8');
   showToast('CSV de candidaturas exportado.');
 }
 function exportUberCSV() {
@@ -2246,6 +2342,12 @@ function initBrowser() {
         $('#jobs-list')?.scrollIntoView({ behavior: 'smooth' });
         return;
       }
+      case 'jobstag': {
+        const nextTag = t.dataset.v || 'all';
+        jobsTag = nextTag === 'all' ? 'all' : (jobsTag === nextTag ? 'all' : nextTag);
+        render();
+        return;
+      }
       case 'roadstatus': roadFilterStatus = t.dataset.v || 'all'; render(); return;
       case 'roadtag': roadFilterTag = roadFilterTag === t.dataset.v ? 'all' : (t.dataset.v || 'all'); render(); return;
       case 'check': { const c = S.checks[k] = S.checks[k] || {}; c[id] = !c[id]; if (!c[id]) delete c[id]; break; }
@@ -2266,6 +2368,15 @@ function initBrowser() {
       case 'edit': editing = id; scrollTo(0, 0); break;
       case 'newblock': editing = 'new'; scrollTo(0, 0); break;
       case 'cancel': editing = null; break;
+      case 'dupblock': {
+        const copy = duplicateBlock(S, id);
+        if (copy) {
+          editing = copy.id;
+          save(); render(); scrollTo(0, 0);
+          showToast('Bloco duplicado — ajuste horário/dias e salve.');
+        }
+        return;
+      }
       case 'delblock': if (!confirm('Excluir este bloco de todos os dias?')) return; S.blocks = S.blocks.filter(b => b.id !== id); syncActiveProfile(); editing = null; break;
       case 'resetroutine': if (!confirm('Substituir o perfil atual pela rotina sugerida? (vagas, Uber e estudo não são apagados)')) return; S.blocks = defaultBlocks(); syncActiveProfile(); break;
       case 'editjob': editingJob = id; render(); document.querySelector('[data-form="job"]')?.scrollIntoView({ behavior: 'smooth' }); return;
@@ -2490,10 +2601,12 @@ function initBrowser() {
     if (kind === 'block') {
       const days = [...f.querySelectorAll('[name=days]:checked')].map(x => Number(x.value));
       if (!days.length) return alert('Escolha pelo menos um dia.');
+      const title = (v.title || '').trim();
+      if (!title) return alert('Informe o título do bloco.');
       const start = normalizeTime(v.start), end = normalizeTime(v.end);
       if (!start || !end) return alert('Horário inválido. Use HH:MM.');
       if (toMin(end) === toMin(start)) return alert('Início e fim não podem ser iguais.');
-      const data = { title: v.title.trim(), start, end, cat: CATS[v.cat] ? v.cat : 'descanso', days };
+      const data = { title, start, end, cat: CATS[v.cat] ? v.cat : 'descanso', days };
       if (editing === 'new') S.blocks.push({ id: newId(), ...data });
       else {
         const target = S.blocks.find(b => b.id === editing);
@@ -2504,9 +2617,12 @@ function initBrowser() {
     } else if (kind === 'mailparse') {
       mailDraft = v.post.trim() ? buildMail(v.post) : null;
     } else if (kind === 'job') {
+      const company = (v.company || '').trim(), role = (v.role || '').trim();
+      if (!company || !role) return alert('Informe empresa e vaga.');
       const link = normalizeInputUrl(v.link);
       if (v.link.trim() && !link) return alert('Link inválido. Use http://, https:// ou mailto:.');
-      const data = { date: v.date, company: v.company.trim(), role: v.role.trim(), link, status: v.status, notes: v.notes.trim() };
+      const notes = (v.notes || '').trim();
+      const data = { date: v.date, company, role, link, status: v.status, notes, tags: parseJobTags(v.tags, notes) };
       if (editingJob) {
         const target = S.jobs.find(j => j.id === editingJob);
         if (target) Object.assign(target, data);
@@ -2524,7 +2640,9 @@ function initBrowser() {
       }
       S.uber.push({ id: newId(), ...data });
     } else if (kind === 'study') {
-      const data = { date: v.date, minutes: Math.round(nonNeg(v.minutes)), topic: v.topic.trim() };
+      const topic = (v.topic || '').trim();
+      if (!topic) return alert('Informe o que você estudou.');
+      const data = { date: v.date, minutes: Math.round(nonNeg(v.minutes)), topic };
       studyDraftMin = '';
       if (editingStudy) {
         const target = S.study.find(s => s.id === editingStudy);
@@ -2534,7 +2652,9 @@ function initBrowser() {
       }
       S.study.push({ id: newId(), ...data });
     } else if (kind === 'road') {
-      S.roadmap.push({ id: newId(), text: v.text.trim(), done: false });
+      const text = (v.text || '').trim();
+      if (!text) return;
+      S.roadmap.push({ id: newId(), text, done: false });
     } else if (kind === 'customq') {
       const q = (v.q || '').trim();
       if (!q) return;
@@ -2629,10 +2749,11 @@ if (typeof document !== 'undefined') {
   module.exports = {
     num, nonNeg, safeUrl, normalizeInputUrl, esc, dkey, isValidDateKey, parseKey, normalizeTime, isValidTime, toMin, dayOfYear, daysAgo, fmtDate,
     blockDurationMin, isBlockNow, isOvernightSpillover, findBlockOverlaps, defaultBlocks, defaultProfiles,
-    switchRoutineProfile, createRoutineProfile, deleteRoutineProfile, serializeRoutineProfile, parseRoutineProfile,
+    switchRoutineProfile, createRoutineProfile, deleteRoutineProfile, duplicateBlock, serializeRoutineProfile, parseRoutineProfile,
     defaultState, defaultTimer, normalizeState,
     formatPretensao, cleanJobTitle, buildMail, exportICSContent, pruneFeedHidden,
-    filterFeedJobs, filterMyJobs, isDuplicateJob, jobFunnel, timerElapsedSec, timerDisplaySec, formatTimer,
+    filterFeedJobs, filterMyJobs, parseJobTags, allJobTags, formatMinutesShort, currentAndNextBlock,
+    isDuplicateJob, jobFunnel, timerElapsedSec, timerDisplaySec, formatTimer,
     roadmapTag, roadmapByTrack, filterRoadmap, uberLast7Days, renderUberChartSVG, uberLast6Months, renderUberMonthlySVG,
     uberGoalPace, bestUberDayOfWeek, exportDiaryMarkdown, storageDiagnostics, NETWORKING_TEMPLATES,
     allInterviewQuestions, filterInterviewQuestions, pickQuickQuiz, DEFAULT_INTERVIEW_QA,

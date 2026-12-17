@@ -285,9 +285,9 @@ test('vagas.mjs: goodTitle(), isLocationOk(), slugify(), isSafeHttpUrl() e extra
 });
 
 /* ---------- 4. Qualidade PWA, Acessibilidade WCAG AA e Privacidade ---------- */
-test('PWA: sw.js está em rotina-v13, style.css tem @media print e manifest.webmanifest separa purposes', () => {
+test('PWA: sw.js está em rotina-v14, style.css tem @media print e manifest.webmanifest separa purposes', () => {
   const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
-  assert.match(sw, /const VERSION = 'rotina-v13';/);
+  assert.match(sw, /const VERSION = 'rotina-v14';/);
   const css = readFileSync(new URL('../style.css', import.meta.url), 'utf8');
   assert.match(css, /@media print/);
   const manifest = JSON.parse(readFileSync(new URL('../manifest.webmanifest', import.meta.url), 'utf8'));
@@ -578,8 +578,22 @@ test('DOM simulado: todas as 6 abas, alternância de tema e fluxos interativos r
 
   listeners.click({ target: { closest: () => ({ dataset: { tab: 'hoje' } }) } });
   assert.match(els['#view'].innerHTML, /data-action="hojecat"/);
+  assert.match(els['#view'].innerHTML, /data-action="hojecat" data-v="deus">🙏 Deus</);
   listeners.click({ target: { closest: () => ({ dataset: { action: 'hojecat', v: 'deus' } }) } });
   assert.match(els['#view'].innerHTML, /data-action="hojecat" data-v="deus"/);
+
+  // Fase 7: Duplicar bloco na aba Rotina
+  listeners.click({ target: { closest: () => ({ dataset: { tab: 'rotina' } }) } });
+  const beforeBlocks = JSON.parse(store.get('rotina.v1')).blocks.length;
+  const firstBlockId = JSON.parse(store.get('rotina.v1')).blocks[0].id;
+  listeners.click({ target: { closest: () => ({ dataset: { action: 'edit', id: firstBlockId } }) } });
+  assert.match(els['#view'].innerHTML, /data-action="dupblock"/);
+  listeners.click({ target: { closest: () => ({ dataset: { action: 'dupblock', id: firstBlockId } }) } });
+  const afterBlocks = JSON.parse(store.get('rotina.v1')).blocks.length;
+  assert.equal(afterBlocks, beforeBlocks + 1);
+  assert.match(els['#view'].innerHTML, /\(cópia\)/);
+
+  listeners.click({ target: { closest: () => ({ dataset: { tab: 'hoje' } }) } });
 
   let prevented = false;
   winListeners.beforeinstallprompt?.({ preventDefault() { prevented = true; }, prompt: () => Promise.resolve(), userChoice: Promise.resolve({ outcome: 'accepted' }) });
@@ -843,4 +857,124 @@ test('Fase 6 (BUG-18): mailopen faz trim no destinatário antes de abrir mailto 
   assert.match(loc.href, /^mailto:rh@empresa\.com\.br\?/);
   const saved = JSON.parse(store.get('rotina.v1'));
   assert.equal(saved.jobs[0].link, 'mailto:rh@empresa.com.br');
+});
+
+/* ---------- 9. Fase 7 — Duplicar bloco, próximo bloco, tags de vagas e BUG-19/20 ---------- */
+test('Fase 7 (RT-037): duplicateBlock() clona bloco sem compartilhar array days e sincroniza perfil ativo', () => {
+  const st = app.defaultState();
+  const orig = st.blocks[0];
+  const prevLen = st.blocks.length;
+  const copy = app.duplicateBlock(st, orig.id);
+  assert.ok(copy && copy.id !== orig.id);
+  assert.equal(st.blocks.length, prevLen + 1);
+  assert.match(copy.title, /\(cópia\)$/);
+  assert.deepEqual(copy.days, orig.days);
+  copy.days.push(99);
+  assert.ok(!orig.days.includes(99));
+  assert.equal(st.profiles[st.activeProfile].blocks.length, prevLen + 1);
+  assert.equal(app.duplicateBlock(st, 'inexistente'), null);
+});
+
+test('Fase 7 (RT-038): currentAndNextBlock() e formatMinutesShort() calculam bloco atual, próximo e virada de meia-noite', () => {
+  const blocks = [
+    { id: 'b1', start: '09:00', end: '10:30', title: 'Vagas' },
+    { id: 'b2', start: '11:00', end: '12:00', title: 'Estudo' },
+    { id: 'b3', start: '23:00', end: '01:00', title: 'Noturno' },
+  ];
+  const r1 = app.currentAndNextBlock(blocks, 9 * 60 + 15);
+  assert.equal(r1.current.id, 'b1');
+  assert.equal(r1.remainingMin, 75);
+  assert.equal(r1.next.id, 'b2');
+  assert.equal(r1.startsInMin, 105);
+
+  const r2 = app.currentAndNextBlock(blocks, 10 * 60 + 42);
+  assert.equal(r2.current, null);
+  assert.equal(r2.next.id, 'b2');
+  assert.equal(r2.startsInMin, 18);
+
+  const rNight = app.currentAndNextBlock(blocks, 23 * 60 + 30);
+  assert.equal(rNight.current.id, 'b3');
+  assert.equal(rNight.remainingMin, 90);
+  assert.equal(rNight.next, null);
+
+  assert.equal(app.formatMinutesShort(18), '18 min');
+  assert.equal(app.formatMinutesShort(60), '1h');
+  assert.equal(app.formatMinutesShort(75), '1h 15min');
+});
+
+test('Fase 7 (RT-039): parseJobTags(), allJobTags() e filterMyJobs() suportam #c#, #tags em notas e filtro por tag', () => {
+  const tags = app.parseJobTags('C#, remoto-exterior, #Indicação, c#', 'Indicado por colega #remoto-exterior #qa-sdet.');
+  assert.deepEqual(tags, ['c#', 'remoto-exterior', 'indicação', 'qa-sdet']);
+
+  const jobs = [
+    { id: '1', date: '2026-12-16', company: 'Acme', role: 'QA', status: 'Enviado', notes: 'Stack #c#', tags: ['remoto'] },
+    { id: '2', date: '2026-12-17', company: 'Beta', role: 'SDET', status: 'Entrevista', notes: '', tags: ['c#', 'indicação'] },
+  ];
+  const counts = app.allJobTags(jobs);
+  assert.equal(counts[0].tag, 'c#');
+  assert.equal(counts[0].count, 2);
+
+  const onlyInd = app.filterMyJobs(jobs, { tag: 'indicação' });
+  assert.equal(onlyInd.length, 1);
+  assert.equal(onlyInd[0].company, 'Beta');
+
+  // normalizeState extrai #tags de backups antigos sem campo tags
+  const st = app.normalizeState({ jobs: [{ company: 'OldCo', role: 'QA', notes: 'Vaga #c# #remoto' }] });
+  assert.deepEqual(st.jobs[0].tags, ['c#', 'remoto']);
+});
+
+test('Fase 7 (BUG-20): formulários rejeitam campos obrigatórios preenchidos apenas com espaços', () => {
+  const code = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+  const store = new Map();
+  const listeners = {};
+  const alerts = [];
+  const els = {
+    '#view': { innerHTML: '' },
+    '#title': { textContent: '' },
+    '#clock': { textContent: '' },
+    '#themeBtn': { textContent: '', title: '', setAttribute() {} },
+    '#netBadge': { classList: { toggle() {} } },
+    '#toast': { innerHTML: '', classList: { remove() {}, add() {} } },
+  };
+  const sandbox = {
+    console, Date, Math, JSON, Array, Object, Set, Map, Number, String, Boolean, RegExp, Error, URL, URLSearchParams,
+    parseFloat, isFinite, encodeURIComponent, setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0,
+    alert: msg => alerts.push(msg),
+    FormData: class { constructor(f) { this._d = f._fields; } [Symbol.iterator]() { return Object.entries(this._d)[Symbol.iterator](); } },
+    localStorage: { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)) },
+    location: { search: '', pathname: '/', protocol: 'http:', href: 'http://localhost/' },
+    history: { replaceState() {} },
+    navigator: { onLine: true, storage: { persist: () => Promise.resolve() } },
+    window: { addEventListener() {} },
+    matchMedia: () => ({ matches: false, addEventListener() {} }),
+    fetch: () => Promise.reject(new Error('offline')),
+    scrollTo() {},
+    document: {
+      documentElement: { dataset: {} },
+      activeElement: null,
+      querySelector: s => els[s] || null,
+      querySelectorAll: () => [],
+      addEventListener: (ev, fn) => { listeners[ev] = fn; },
+    },
+  };
+  vm.runInNewContext(code, sandbox);
+  listeners.submit({
+    preventDefault() {},
+    target: { dataset: { form: 'job' }, _fields: { date: '2026-12-17', company: '   ', role: 'QA', link: '', status: 'Enviado', notes: '', tags: '' } },
+  });
+  listeners.submit({
+    preventDefault() {},
+    target: { dataset: { form: 'study' }, _fields: { date: '2026-12-17', minutes: '30', topic: '   ' } },
+  });
+  listeners.submit({
+    preventDefault() {},
+    target: { dataset: { form: 'road' }, _fields: { text: '   ' } },
+  });
+  assert.equal(alerts.length, 2);
+  const raw = store.get('rotina.v1');
+  if (raw) {
+    const saved = JSON.parse(raw);
+    assert.equal(saved.jobs.length, 0);
+    assert.equal(saved.study.length, 0);
+  }
 });

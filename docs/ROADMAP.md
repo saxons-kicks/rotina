@@ -53,9 +53,15 @@ Este documento concentra as correções concluídas e o backlog priorizado do **
 - [x] **RT-035** Comparativo das **últimas 4 semanas** (`last4WeeksSummary()` + deltas semana a semana) disponível na Revisão da Semana de domingo (aba **Hoje**) e no histórico recolhível da aba **Eu**.
 - [x] **RT-036** Prompt nativo **"📲 Instalar app"** via `beforeinstallprompt`, correção de validação/normalização de horários `HH:MM` em `sanitizeBlocks()`/`exportICSContent()` (`BUG-17`), trim de `mailDraft.to` em `mailopen` (`BUG-18`), expansão de testes e Service Worker `rotina-v13`.
 
+### Fase 7 — Duplicar bloco, próximo bloco ao vivo, tags nas candidaturas e correções de QA (`rotina-v14`)
+- [x] **RT-037** Duplicação rápida de bloco na aba **Rotina** (`duplicateBlock()` + botão `Duplicar` no editor de bloco para criar variações sem redigitar título e dias).
+- [x] **RT-038** Cartão compacto de **bloco atual / próximo bloco** com contagem regressiva (`currentAndNextBlock()` + formatação `em X min` / `termina em X min`) na aba **Hoje**, respeitando modo dia difícil e atualizado ao vivo pelo `tick()`.
+- [x] **RT-039** **Tags livres nas candidaturas** (`parseJobTags()`, chips de filtro clicáveis em **Vagas → Minhas candidaturas**, extração automática de `#tags` nas anotações e coluna `Tags` no CSV; inspiração: `makeplane/plane`, `opf/openproject`, `BloopAI/vibe-kanban`).
+- [x] **RT-040** Corrigir `BUG-19` (`CATS[ck].n` nos chips de categoria da aba **Hoje**) e `BUG-20` (rejeitar campos obrigatórios preenchidos apenas com espaços em bloco/vaga/estudo/trilha), expandir testes automatizados e subir Service Worker para `rotina-v14`.
+
 ## Next
 
 - [ ] **RT-015** Adicionar suíte E2E opcional com Playwright (`microsoft/playwright`) para validar fluxos interativos em viewport mobile (`390x844`) e desktop (`1280x800`) no CI.
-- [ ] **RT-037** Adicionar duplicação rápida de bloco na aba **Rotina** (botão "Duplicar bloco" para criar variações em outros horários sem redigitar título/dias).
-- [ ] **RT-038** Adicionar visualização de "Próximo bloco" com contagem regressiva (ex.: `em 18 min`) no topo da aba **Hoje** quando fora de um bloco ativo.
-- [ ] **RT-039** Permitir anexar tags livres (ex.: `#C#`, `#remoto-exterior`, `#indicação`) nas candidaturas em **Vagas** e filtrar por tag.
+- [ ] **RT-041** Atalho "Focar neste bloco" na aba **Hoje** para iniciar o Timer de Estudo já calibrado com os minutos restantes do bloco ativo.
+- [ ] **RT-042** Gráfico SVG comparativo dos últimos 6 meses de estudo (minutos realizados vs meta mensal) na aba **Estudo**.
+- [ ] **RT-043** Checklist recolhível de pré-entrevista (áudio, câmera, link, CV aberto, perguntas para o time) na aba **Estudo → Revisão de Entrevista**.
