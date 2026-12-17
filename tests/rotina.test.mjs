@@ -285,9 +285,9 @@ test('vagas.mjs: goodTitle(), isLocationOk(), slugify(), isSafeHttpUrl() e extra
 });
 
 /* ---------- 4. Qualidade PWA, Acessibilidade WCAG AA e Privacidade ---------- */
-test('PWA: sw.js está em rotina-v16, style.css tem @media print e manifest.webmanifest separa purposes', () => {
+test('PWA: sw.js está em rotina-v17, style.css tem @media print e manifest.webmanifest separa purposes', () => {
   const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
-  assert.match(sw, /const VERSION = 'rotina-v16';/);
+  assert.match(sw, /const VERSION = 'rotina-v17';/);
   const css = readFileSync(new URL('../style.css', import.meta.url), 'utf8');
   assert.match(css, /@media print/);
   const manifest = JSON.parse(readFileSync(new URL('../manifest.webmanifest', import.meta.url), 'utf8'));
@@ -1154,4 +1154,104 @@ test('Fase 8 (RT-041, RT-043, BUG-22): focusblock inicia timer, checklist pré-e
   listeners.click({ target: { closest: () => ({ dataset: { action: 'clearfeedcache' } }) } });
   await flush(); await flush();
   assert.match(els['#toast'].innerHTML, /sem conexão/);
+});
+
+/* ---------- 11. Fase 9 — Folga que protege streak, CSV estudo, pitch 1 min e BUG-24/25 ---------- */
+test('Fase 9 (RT-046, BUG-25): restDays protege streak sem inflar, aparece no heatmap, pausa notificações e não derruba média semanal', () => {
+  const ref = new Date(2026, 11, 17, 10, 0); // Quinta 17/12/2026
+  const st = app.defaultState();
+  st.blocks = [{ id: 'b1', start: '10:00', end: '11:00', cat: 'estudo', title: 'Estudo', days: [0, 1, 2, 3, 4, 5, 6] }];
+  st.checks = { '2026-12-15': { b1: true }, '2026-12-17': { b1: true } };
+  st.restDays = { '2026-12-16': true }; // Quarta = folga planejada
+
+  // Streak preservado em 2 (terça + quinta), sem quebrar na quarta nem inflar para 3
+  assert.equal(app.streak(ref, st), 2);
+
+  // Heatmap de 14 dias puro destaca dia 16 como 'rest'
+  const heat = app.consistencyLast14(ref, st);
+  const wed = heat.find(d => d.key === '2026-12-16');
+  assert.equal(wed.status, 'rest');
+  assert.equal(wed.rest, true);
+
+  // Notificação não dispara em dia de folga
+  assert.equal(app.dueBlockNotifications(st.blocks, {}, {}, ref, new Set(), { '2026-12-17': true }).length, 0);
+
+  // Média semanal ignora dia de folga (14 sem check = 0%, 15 = 100%, 16 = folga ignorada, 17 = 100% -> média 67% vs 50% se contasse)
+  const ws = app.weekSummaryFor(st, ref, ref);
+  assert.equal(ws.routine, 67);
+
+  // normalizeState limpa chaves inválidas em restDays
+  const norm = app.normalizeState({ restDays: { '2026-12-16': true, invalida: true, '2026-12-17': false } });
+  assert.deepEqual(norm.restDays, { '2026-12-16': true });
+});
+
+test('Fase 9 (RT-047, RT-048): buildStudyCSV() protege contra formula injection e estimateSpeechSec() estima tempo de fala', () => {
+  const csv = app.buildStudyCSV([
+    { date: '2026-12-16', minutes: 90, topic: '=SUM(A1:A2); Playwright' },
+    { date: '2026-12-17', minutes: 45, topic: 'OWASP API' },
+  ]);
+  assert.ok(csv.startsWith('\uFEFF'));
+  assert.match(csv, /Data;Minutos;Horas;Tema/);
+  assert.match(csv, /2026-12-17;45;0,75;OWASP API/);
+  assert.match(csv, /"'=SUM\(A1:A2\); Playwright"/);
+
+  assert.deepEqual(app.estimateSpeechSec(''), { words: 0, sec: 0 });
+  const est = app.estimateSpeechSec(Array(130).fill('palavra').join(' '));
+  assert.equal(est.words, 130);
+  assert.equal(est.sec, 60);
+});
+
+test('Fase 9 (RT-046, RT-048, BUG-24): DOM testa restday, pitch editável e studyWeekMin=0 sem exibir / 1 min', () => {
+  const code = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+  const store = new Map();
+  const stInit = app.defaultState();
+  stInit.settings.studyWeekMin = 0;
+  store.set('rotina.v1', JSON.stringify(stInit));
+  const listeners = {};
+  const els = {
+    '#view': { innerHTML: '' },
+    '#title': { textContent: '' },
+    '#clock': { textContent: '' },
+    '#themeBtn': { textContent: '', title: '', setAttribute() {} },
+    '#netBadge': { classList: { toggle() {} } },
+    '#toast': { innerHTML: '', classList: { remove() {}, add() {} } },
+    '#pitch-stats': { textContent: '' },
+  };
+  const sandbox = {
+    console, Date, Math, JSON, Array, Object, Set, Map, Number, String, Boolean, RegExp, Error, URL, URLSearchParams, Promise,
+    parseFloat, isFinite, encodeURIComponent, setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0,
+    localStorage: { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)) },
+    location: { search: '', pathname: '/', protocol: 'http:', href: 'http://localhost/' },
+    history: { replaceState() {} },
+    navigator: { onLine: true, storage: { persist: () => Promise.resolve() } },
+    window: { addEventListener() {} },
+    matchMedia: () => ({ matches: false, addEventListener() {} }),
+    fetch: () => Promise.reject(new Error('offline')),
+    scrollTo() {},
+    document: {
+      documentElement: { dataset: {} },
+      activeElement: null,
+      querySelector: s => els[s] || null,
+      querySelectorAll: () => [],
+      addEventListener: (ev, fn) => { listeners[ev] = fn; },
+    },
+  };
+  vm.runInNewContext(code, sandbox);
+
+  // RT-046: marcar folga na aba Hoje
+  listeners.click({ target: { closest: () => ({ dataset: { action: 'restday' } }) } });
+  assert.match(els['#view'].innerHTML, /folga planejada/);
+
+  // BUG-24: aba Estudo com studyWeekMin=0 não exibe "/ 1 min"
+  listeners.click({ target: { closest: () => ({ dataset: { tab: 'estudo' } }) } });
+  assert.match(els['#view'].innerHTML, /Semana: 0 min/);
+  assert.doesNotMatch(els['#view'].innerHTML, /0 \/ 1 min/);
+
+  // RT-048: pitch editável na aba Estudo -> Entrevista
+  listeners.click({ target: { closest: () => ({ dataset: { action: 'studysec', v: 'entrevista' } }) } });
+  assert.match(els['#view'].innerHTML, /Pitch pessoal/);
+  listeners.input({ target: { dataset: { change: 'pitch' }, value: 'Sou QA com foco em automação C# e Playwright' } });
+  const saved = JSON.parse(store.get('rotina.v1'));
+  assert.match(saved.pitch, /automação C#/);
+  assert.match(els['#pitch-stats'].textContent, /9 palavra\(s\)/);
 });

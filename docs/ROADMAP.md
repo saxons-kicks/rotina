@@ -66,9 +66,15 @@ Este documento concentra as correções concluídas e o backlog priorizado do **
 - [x] **RT-043** **Checklist recolhível de pré-entrevista** (7 itens: áudio, câmera, link, CV/GitHub, casos STAR, perguntas para o time e foco) com persistência local e botão de reset na aba **Estudo → Revisão de Entrevista** (inspiração: `jwasham/coding-interview-university`, `donnemartin/system-design-primer`).
 - [x] **RT-045** Corrigir `BUG-22` (`clearfeedcache` com feedback honesto offline + `isLocationOk()` na fonte `jobicy` em `scripts/vagas.mjs`) e `BUG-23` (`streak(refDate, state)` e `monthReport()` puros sem mutar `S` global), herdar tags iniciais de `skills` no `feedapply`, expandir testes e subir Service Worker para `rotina-v16`.
 
+### Fase 9 — Folga que protege streak, CSV de estudo, pitch de 1 min e correções (`rotina-v17`)
+- [x] **RT-046** **Dias de folga / férias planejados** (`S.restDays` + botão `🏖️ Folga` na aba **Hoje**): protege `streak()` sem inflar contagem, destaca o dia no heatmap de 14 dias (`.heat-cell.rest`) e silencia notificações/média semanal nesse dia.
+- [x] **RT-047** Exportação do histórico de sessões de estudo em **CSV** (`buildStudyCSV()`, `rotina-estudo-AAAA-MM-DD.csv`) com BOM UTF-8, separador pt-BR e proteção contra formula injection na aba **Estudo** (inspiração: `coffeefuelbump/csv-data-summarizer-claude-skill`).
+- [x] **RT-048** Cartão editável **"🎙️ Pitch pessoal (1 min sobre mim)"** salvo localmente (`S.pitch`) com contador de palavras, estimativa de tempo de fala (`estimateSpeechSec()`, 130 ppm) e botão copiar na aba **Estudo → Revisão de Entrevista** (inspiração: `jwasham/coding-interview-university`, `donnemartin/system-design-primer`).
+- [x] **RT-049** Corrigir `BUG-24` (`views.estudo()` sem `/ 1 min` quando `studyWeekMin === 0` + `consistencyLast14(refDate, state)` puro) e `BUG-25` (`dueBlockNotifications()` e `weekSummaryFor()` respeitando `restDays`), expandir testes e subir Service Worker para `rotina-v17`.
+
 ## Next
 
 - [ ] **RT-015** Adicionar suíte E2E opcional com Playwright (`microsoft/playwright`) para validar fluxos interativos em viewport mobile (`390x844`) e desktop (`1280x800`) no CI.
-- [ ] **RT-046** Suporte a dias de folga / férias planejados sem quebrar a sequência (`streak()`), marcáveis no calendário/rotina.
-- [ ] **RT-047** Exportação do histórico de sessões de estudo em CSV (`rotina-estudo-AAAA-MM-DD.csv`) com proteção contra formula injection.
-- [ ] **RT-048** Cartão editável de "Pitch pessoal (1 minuto sobre mim)" salvo localmente na aba **Estudo → Revisão de Entrevista** para revisão rápida antes das entrevistas.
+- [ ] **RT-050** Exportação de resumo semanal em texto pronto para compartilhar (copia e cola manual) na aba **Hoje** / **Eu**.
+- [ ] **RT-051** Estatísticas de conversão por tag de candidatura (ex.: `#indicação` vs `#c#` vs `#remoto-exterior`) na aba **Vagas**.
+- [ ] **RT-052** Restauração seletiva ao importar backup (tudo ou apenas Rotina / Vagas / Uber / Estudo).

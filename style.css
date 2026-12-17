@@ -101,6 +101,7 @@ a { color: var(--accent); }
 .heat-cell { aspect-ratio: 1; border-radius: 5px; background: var(--bar-bg); border: 1px solid var(--border); }
 .heat-cell.done { background: var(--ok); border-color: var(--ok); }
 .heat-cell.partial { background: var(--warn); border-color: var(--warn); }
+.heat-cell.rest { background: var(--accent); border-color: var(--accent); opacity: .75; }
 .heat-cell.today { outline: 2px solid var(--accent); outline-offset: 1px; }
 
 .timer-display { font-size: 2.4rem; font-weight: 700; font-variant-numeric: tabular-nums; text-align: center; margin: 6px 0 10px; }

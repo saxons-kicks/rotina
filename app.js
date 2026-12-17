@@ -369,6 +369,7 @@ function defaultState() {
     activeProfile: 'padrao',
     checks: {},        // { 'aaaa-mm-dd': { blockId: true } }
     minimal: {},       // { 'aaaa-mm-dd': true }
+    restDays: {},      // { 'aaaa-mm-dd': true } — folga planejada que protege streak
     mood: {},          // { 'aaaa-mm-dd': { score: 0-4, win: '', grat: '' } }
     jobs: [],          // { id, date, company, role, link, status, notes }
     uber: [],          // { id, date, hours, gross, costs, km }
@@ -377,6 +378,7 @@ function defaultState() {
     interviewNotes: {}, // { [questionId]: { note: '', mastered: false } }
     customQuestions: [], // { id, topic, q, a }
     preInterview: {},  // { [piId]: true }
+    pitch: '',         // apresentação pessoal de 1 minuto (salva só no aparelho)
     settings: { monthlyBills: 0, jobsPerDay: 3, studyWeekMin: 450, threshold: 60, salaryCLT: 0, salaryPJ: 0, phone: '', emailTemplate: DEFAULT_EMAIL, emailV: EMAIL_VERSION, theme: 'system', notifyBlocks: false, soundAlerts: false },
     timer: defaultTimer(),
     roadmapV: ROADMAP_VERSION,
@@ -418,10 +420,20 @@ function normalizeState(saved) {
   st.profiles[st.activeProfile].blocks = sanitizeBlocks(st.blocks);
   if (!st.checks || typeof st.checks !== 'object' || Array.isArray(st.checks)) st.checks = {};
   if (!st.minimal || typeof st.minimal !== 'object' || Array.isArray(st.minimal)) st.minimal = {};
+  if (!st.restDays || typeof st.restDays !== 'object' || Array.isArray(st.restDays)) {
+    st.restDays = {};
+  } else {
+    const cleanRest = {};
+    for (const [rk, rv] of Object.entries(st.restDays)) {
+      if (isValidDateKey(rk) && rv) cleanRest[rk] = true;
+    }
+    st.restDays = cleanRest;
+  }
   if (!st.mood || typeof st.mood !== 'object' || Array.isArray(st.mood)) st.mood = {};
   if (!st.feedHidden || typeof st.feedHidden !== 'object' || Array.isArray(st.feedHidden)) st.feedHidden = {};
   if (!st.interviewNotes || typeof st.interviewNotes !== 'object' || Array.isArray(st.interviewNotes)) st.interviewNotes = {};
   if (!st.preInterview || typeof st.preInterview !== 'object' || Array.isArray(st.preInterview)) st.preInterview = {};
+  st.pitch = typeof st.pitch === 'string' ? st.pitch.slice(0, 4000) : '';
   st.customQuestions = (Array.isArray(st.customQuestions) ? st.customQuestions : [])
     .filter(q => q && typeof q === 'object' && String(q.q || '').trim())
     .map(q => ({
@@ -521,10 +533,13 @@ function completion(k, state = S) {
 function streak(refDate = new Date(), state = S) {
   const th = num(state?.settings?.threshold || 60) / 100;
   const d = new Date(refDate); d.setHours(0, 0, 0, 0);
-  if (!((completion(dkey(d), state) ?? 0) >= th)) d.setDate(d.getDate() - 1); // hoje ainda está em andamento
+  const todayKey = dkey(d);
+  if (state?.restDays?.[todayKey] || !((completion(todayKey, state) ?? 0) >= th)) d.setDate(d.getDate() - 1); // hoje ainda está em andamento ou é folga
   let n = 0;
   for (let i = 0; i < 730; i++) {
-    const c = completion(dkey(d), state);
+    const dk = dkey(d);
+    if (state?.restDays?.[dk]) { d.setDate(d.getDate() - 1); continue; }
+    const c = completion(dk, state);
     if (c === null) { d.setDate(d.getDate() - 1); continue; }
     if (c >= th) { n++; d.setDate(d.getDate() - 1); } else break;
   }
@@ -629,7 +644,7 @@ function weekSummaryFor(state = S, ref = new Date(), nowRef = ref) {
   const uber = (state.uber || []).filter(u => inWeek(u.date, ws));
   const moods = Object.entries(state.mood || {}).filter(([k, m]) => inWeek(k, ws) && m?.score != null).map(([, m]) => m.score);
   const days = [...Array(7)].map((_, i) => { const d = new Date(ws); d.setDate(d.getDate() + i); return dkey(d); })
-    .filter(k => k < today || (k === today && (completion(k, state) ?? 0) > 0));
+    .filter(k => !state.restDays?.[k] && (k < today || (k === today && (completion(k, state) ?? 0) > 0)));
   const comps = days.map(k => completion(k, state)).filter(c => c !== null);
   const bills = num(state.settings?.monthlyBills);
   return {
@@ -878,8 +893,9 @@ function jobFunnel(jobs = []) {
   };
 }
 
-function dueBlockNotifications(blocks = [], checks = {}, minimal = {}, now = new Date(), alreadyNotified = new Set()) {
+function dueBlockNotifications(blocks = [], checks = {}, minimal = {}, now = new Date(), alreadyNotified = new Set(), restDays = {}) {
   const k = dkey(now);
+  if (restDays?.[k]) return [];
   const dow = now.getDay();
   const nm = now.getHours() * 60 + now.getMinutes();
   const dayChecks = checks[k] || {};
@@ -1263,20 +1279,37 @@ function renderUberChartSVG(days, dailyGoal = 0) {
   </svg>`;
 }
 
-function consistencyLast14(refDate = new Date()) {
-  const th = S.settings.threshold / 100;
+function consistencyLast14(refDate = new Date(), state = S) {
+  const th = num(state?.settings?.threshold || 60) / 100;
   const today = dkey(refDate);
   const out = [];
   for (let i = 13; i >= 0; i--) {
     const d = new Date(refDate);
     d.setDate(d.getDate() - i);
     const key = dkey(d);
-    const c = completion(key);
+    const isRest = Boolean(state?.restDays?.[key]);
+    const c = completion(key, state);
     const pct = c === null ? null : Math.round(c * 100);
-    const status = c === null ? 'off' : c >= th ? 'done' : c > 0 ? 'partial' : 'empty';
-    out.push({ key, label: fmtDate(key), pct, status, today: key === today, minimal: Boolean(S.minimal[key]) });
+    const status = isRest ? 'rest' : c === null ? 'off' : c >= th ? 'done' : c > 0 ? 'partial' : 'empty';
+    out.push({ key, label: fmtDate(key), pct, status, today: key === today, minimal: Boolean(state?.minimal?.[key]), rest: isRest });
   }
   return out;
+}
+
+function estimateSpeechSec(text = '', wordsPerMin = 130) {
+  const words = String(text || '').trim().split(/\s+/).filter(Boolean).length;
+  const sec = words ? Math.max(1, Math.round(words / Math.max(60, wordsPerMin) * 60)) : 0;
+  return { words, sec };
+}
+
+function buildStudyCSV(records = []) {
+  const rows = [...(records || [])]
+    .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')))
+    .map(s => {
+      const m = num(s.minutes);
+      return [s.date || '', m, +(m / 60).toFixed(2), s.topic || ''];
+    });
+  return toCSV(['Data', 'Minutos', 'Horas', 'Tema'], rows);
 }
 
 function csvCell(val) {
@@ -1460,9 +1493,9 @@ const views = {
       </div>
       <div class="bar" style="margin-top:10px"><i style="width:${comp * 100}%"></i></div>
       <div class="heatmap" aria-label="Consistência dos últimos 14 dias">
-        ${consistencyLast14(now).map(d => `<span class="heat-cell ${d.status} ${d.today ? 'today' : ''}" title="${d.label}: ${d.pct === null ? 'sem blocos' : d.pct + '%'}${d.minimal ? ' (dia difícil)' : ''}"></span>`).join('')}
+        ${consistencyLast14(now).map(d => `<span class="heat-cell ${d.status} ${d.today ? 'today' : ''}" title="${d.label}: ${d.rest ? 'folga planejada' : d.pct === null ? 'sem blocos' : d.pct + '%'}${d.minimal ? ' (dia difícil)' : ''}"></span>`).join('')}
       </div>
-      <div class="muted small" style="margin-top:4px">Últimos 14 dias · verde = meta batida</div>
+      <div class="muted small" style="margin-top:4px">Últimos 14 dias · verde = meta · azul = folga</div>
       <div class="grid3" style="margin-top:12px">
         <div class="stat"><b>${jt}/${goal}</b><small>candidaturas</small></div>
         <div class="stat"><b>${money(uberOn(k)).replace(',00', '')}</b><small>Uber líquido</small></div>
@@ -1483,8 +1516,12 @@ const views = {
     <div class="card">
       <div class="row between" style="margin-bottom:8px">
         <h2 style="margin:0">Blocos de hoje</h2>
-        <button class="btn ${S.minimal[k] ? 'primary' : 'ghost'}" data-action="minimal">${S.minimal[k] ? '✓ Modo dia difícil' : 'Dia difícil?'}</button>
+        <div class="row">
+          <button class="btn sm ${S.restDays?.[k] ? 'primary' : 'ghost'}" data-action="restday">${S.restDays?.[k] ? '✓ Folga' : '🏖️ Folga'}</button>
+          <button class="btn sm ${S.minimal[k] ? 'primary' : 'ghost'}" data-action="minimal">${S.minimal[k] ? '✓ Dia difícil' : 'Dia difícil?'}</button>
+        </div>
       </div>
+      ${S.restDays?.[k] ? `<p class="muted small">🏖️ Hoje está marcado como <b>folga planejada</b> — sua sequência (🔥) fica protegida e os lembretes ficam pausados.</p>` : ''}
       ${S.minimal[k] ? `<p class="muted small">Hoje vale o mínimo: Deus, trabalho e família. E mande <b>pelo menos 1</b> currículo se conseguir. Tudo bem.</p>` : ''}
       ${presentCats.length > 1 ? `<div class="chips" role="group" aria-label="Filtrar blocos de hoje por categoria">
         <button type="button" class="chip ${activeCat === 'all' ? 'on' : ''}" data-action="hojecat" data-v="all">Todos (${l.length})</button>
@@ -1774,7 +1811,7 @@ const views = {
   estudo() {
     const ws = weekStart();
     const wMin = S.study.filter(s => inWeek(s.date, ws)).reduce((a, s) => a + num(s.minutes), 0);
-    const goal = num(S.settings.studyWeekMin) || 1;
+    const rawGoal = num(S.settings.studyWeekMin);
     const done = S.roadmap.filter(r => r.done).length;
     const tracks = roadmapByTrack(S.roadmap);
     const sorted = [...S.study].sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
@@ -1787,8 +1824,9 @@ const views = {
     const topics = [...new Set(allQs.map(q => q.topic))];
     const filteredQs = filterInterviewQuestions(allQs, S.interviewNotes, { topic: interviewTopic, onlyPending: interviewPendingOnly });
     const preDone = PRE_INTERVIEW_CHECKLIST.filter(i => S.preInterview?.[i.id]).length;
+    const pitchStats = estimateSpeechSec(S.pitch || '');
     const study6m = studyLast6Months(S.study);
-    const studyMonthGoal = Math.round(num(S.settings.studyWeekMin) * 52 / 12);
+    const studyMonthGoal = Math.round(rawGoal * 52 / 12);
     const study6mTotal = study6m.reduce((a, m) => a + m.minutes, 0);
     return `
     <div class="chips">
@@ -1860,6 +1898,17 @@ const views = {
       }).join('') || '<p class="muted">Nenhuma pergunta neste filtro. Parabéns pelo domínio! 🎉</p>'}
     </div>
     <details class="card">
+      <summary>🎙️ Pitch pessoal — 1 min sobre mim${pitchStats.words ? ` (~${pitchStats.sec}s)` : ''}</summary>
+      <div style="margin-top:8px">
+        <p class="muted small">Treine sua apresentação em 45s–75s (quem é você, experiência em QA/automação, um resultado real e o que busca). Salvo só neste aparelho.</p>
+        <textarea data-change="pitch" style="min-height:110px" placeholder="Ex.: Sou Mateus, QA com +4 anos em testes web, mobile, APIs REST e automação com C#/Selenium e Cypress...">${esc(S.pitch || '')}</textarea>
+        <div class="row between" style="margin-top:6px">
+          <span id="pitch-stats" class="muted small">${pitchStats.words} palavra(s) · ~${pitchStats.sec}s falando</span>
+          <button type="button" class="btn sm" data-action="copypitch">Copiar pitch</button>
+        </div>
+      </div>
+    </details>
+    <details class="card">
       <summary>✅ Checklist pré-entrevista (${preDone}/${PRE_INTERVIEW_CHECKLIST.length} prontos)</summary>
       <div style="margin-top:8px">
         ${PRE_INTERVIEW_CHECKLIST.map(it => {
@@ -1888,8 +1937,8 @@ const views = {
       ${feed.market.slice(0, 10).map(t => `<div class="row" style="gap:8px;margin-bottom:4px"><span style="width:130px">${t.mine ? '✅' : '📚'} ${esc(t.name)}</span>
         <div class="bar" style="flex:1"><i style="width:${t.pct}%;background:${t.mine ? 'var(--ok)' : 'var(--accent)'}"></i></div><span class="muted small" style="width:36px;text-align:right">${t.pct}%</span></div>`).join('')}
       <hr style="border-color:var(--border);margin:12px 0">` : ''}
-      <h2>Semana: ${wMin} / ${goal} min</h2>
-      <div class="bar"><i style="width:${Math.min(100, wMin / goal * 100)}%"></i></div>
+      <h2>Semana: ${wMin}${rawGoal ? ` / ${rawGoal}` : ''} min</h2>
+      <div class="bar"><i style="width:${rawGoal ? Math.min(100, wMin / rawGoal * 100) : (wMin > 0 ? 100 : 0)}%"></i></div>
       <details style="margin-top:12px">
         <summary class="small">📈 Últimos 6 meses (${formatMinutesShort(study6mTotal)}${studyMonthGoal ? ` · meta ~${formatMinutesShort(studyMonthGoal)}/mês` : ''})</summary>
         <div class="chart-wrap">${renderStudyMonthlySVG(study6m, studyMonthGoal)}</div>
@@ -1944,7 +1993,10 @@ const views = {
       </form>
     </div>
     <div class="card">
-      <h2>Últimas sessões (${sorted.length})</h2>
+      <div class="row between" style="margin-bottom:8px">
+        <h2 style="margin:0">Últimas sessões (${sorted.length})</h2>
+        ${sorted.length ? `<button class="btn sm" data-action="csvstudy">Exportar CSV</button>` : ''}
+      </div>
       ${recent.map(s => `<div class="item row between"><span><b>${fmtDate(s.date)}</b> · ${esc(s.topic)}</span>
         <span class="row">${num(s.minutes)} min
           <button class="icon" data-action="editstudy" data-id="${esc(s.id)}" title="Editar sessão" aria-label="Editar sessão">✏️</button>
@@ -2209,6 +2261,10 @@ function exportUberCSV() {
   download(`rotina-uber-${dkey()}.csv`, toCSV(['Data', 'Horas', 'Bruto (R$)', 'Gastos (R$)', 'Líquido (R$)', 'Km'], rows), 'text/csv;charset=utf-8');
   showToast('CSV do Uber exportado.');
 }
+function exportStudyCSV() {
+  download(`rotina-estudo-${dkey()}.csv`, buildStudyCSV(S.study), 'text/csv;charset=utf-8');
+  showToast('CSV de estudo exportado.');
+}
 function exportProfile() {
   const activeId = S.activeProfile || 'padrao';
   const name = S.profiles?.[activeId]?.name || 'Rotina';
@@ -2464,7 +2520,21 @@ function initBrowser() {
       case 'roadstatus': roadFilterStatus = t.dataset.v || 'all'; render(); return;
       case 'roadtag': roadFilterTag = roadFilterTag === t.dataset.v ? 'all' : (t.dataset.v || 'all'); render(); return;
       case 'check': { const c = S.checks[k] = S.checks[k] || {}; c[id] = !c[id]; if (!c[id]) delete c[id]; break; }
-      case 'minimal': S.minimal[k] = !S.minimal[k]; if (!S.minimal[k]) delete S.minimal[k]; hojeCat = 'all'; break;
+      case 'minimal': S.minimal[k] = !S.minimal[k]; if (!S.minimal[k]) delete S.minimal[k]; else delete S.restDays[k]; hojeCat = 'all'; break;
+      case 'restday': {
+        S.restDays = S.restDays || {};
+        S.restDays[k] = !S.restDays[k];
+        if (!S.restDays[k]) delete S.restDays[k];
+        else delete S.minimal[k];
+        save(); render();
+        showToast(S.restDays[k] ? 'Folga marcada — sua sequência está protegida!' : 'Dia de folga removido.');
+        return;
+      }
+      case 'copypitch': {
+        if (!String(S.pitch || '').trim()) { showToast('Escreva seu pitch antes de copiar.'); return; }
+        copyText(S.pitch.trim());
+        return;
+      }
       case 'hojecat': hojeCat = t.dataset.v || 'all'; render(); return;
       case 'focusblock': {
         const mins = Math.min(180, Math.max(1, Math.round(num(t.dataset.v)) || 25));
@@ -2693,6 +2763,7 @@ function initBrowser() {
       case 'ics': exportICS(); return;
       case 'csvjobs': exportJobsCSV(); return;
       case 'csvuber': exportUberCSV(); return;
+      case 'csvstudy': exportStudyCSV(); return;
       case 'export': exportBackup(); return;
       case 'import': $('#importFile').click(); return;
       default: return;
@@ -2723,6 +2794,15 @@ function initBrowser() {
       const targetDay = e.target.dataset.date || dkey();
       moodOf(targetDay)[ch] = e.target.value;
       save();
+    }
+    if (ch === 'pitch') {
+      S.pitch = e.target.value.slice(0, 4000);
+      save();
+      const ps = $('#pitch-stats');
+      if (ps) {
+        const st = estimateSpeechSec(S.pitch);
+        ps.textContent = `${st.words} palavra(s) · ~${st.sec}s falando`;
+      }
     }
     const mf = e.target.dataset.mail;
     if (mf && mailDraft) mailDraft[mf] = e.target.value;
@@ -2844,7 +2924,7 @@ function initBrowser() {
     if (m !== lastMin || dayChanged) {
       lastMin = m;
       if (S?.settings?.notifyBlocks || S?.settings?.soundAlerts) {
-        for (const b of dueBlockNotifications(S.blocks, S.checks, S.minimal, n, notifiedBlocks)) {
+        for (const b of dueBlockNotifications(S.blocks, S.checks, S.minimal, n, notifiedBlocks, S.restDays)) {
           notifiedBlocks.add(`${today}:${b.id}`);
           const cat = CATS[b.cat] || CATS.descanso;
           sendLocalNotification(`${cat.i} ${b.title}`, `${b.start}–${b.end} · Hora de começar este bloco.`);
@@ -2895,7 +2975,7 @@ if (typeof document !== 'undefined') {
     filterFeedJobs, filterMyJobs, parseJobTags, allJobTags, formatMinutesShort, currentAndNextBlock,
     isDuplicateJob, jobFunnel, timerElapsedSec, timerDisplaySec, formatTimer,
     roadmapTag, roadmapByTrack, filterRoadmap, uberLast7Days, renderUberChartSVG, uberLast6Months, renderUberMonthlySVG,
-    studyLast6Months, renderStudyMonthlySVG, PRE_INTERVIEW_CHECKLIST,
+    studyLast6Months, renderStudyMonthlySVG, PRE_INTERVIEW_CHECKLIST, estimateSpeechSec, buildStudyCSV,
     uberGoalPace, bestUberDayOfWeek, exportDiaryMarkdown, storageDiagnostics, NETWORKING_TEMPLATES,
     allInterviewQuestions, filterInterviewQuestions, pickQuickQuiz, DEFAULT_INTERVIEW_QA,
     consistencyLast14, dueBlockNotifications, monthReport, renderMonthlyReportHTML,
