@@ -285,9 +285,9 @@ test('vagas.mjs: goodTitle(), isLocationOk(), slugify(), isSafeHttpUrl() e extra
 });
 
 /* ---------- 4. Qualidade PWA, Acessibilidade WCAG AA e Privacidade ---------- */
-test('PWA: sw.js está em rotina-v12, style.css tem @media print e manifest.webmanifest separa purposes', () => {
+test('PWA: sw.js está em rotina-v13, style.css tem @media print e manifest.webmanifest separa purposes', () => {
   const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
-  assert.match(sw, /const VERSION = 'rotina-v12';/);
+  assert.match(sw, /const VERSION = 'rotina-v13';/);
   const css = readFileSync(new URL('../style.css', import.meta.url), 'utf8');
   assert.match(css, /@media print/);
   const manifest = JSON.parse(readFileSync(new URL('../manifest.webmanifest', import.meta.url), 'utf8'));
@@ -481,6 +481,7 @@ test('DOM simulado: todas as 6 abas, alternância de tema e fluxos interativos r
     removeAttribute() {},
   }));
   let printed = false;
+  const winListeners = {};
   const sandbox = {
     console, Date, Math, JSON, Array, Object, Set, Map, Number, String, Boolean, RegExp, Error, URL, URLSearchParams,
     parseFloat, isFinite, encodeURIComponent, setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0,
@@ -488,7 +489,7 @@ test('DOM simulado: todas as 6 abas, alternância de tema e fluxos interativos r
     location: { search: '', pathname: '/', protocol: 'http:', href: 'http://localhost/' },
     history: { replaceState() {} },
     navigator: { onLine: true, storage: { persist: () => Promise.resolve() } },
-    window: { addEventListener() {}, print() { printed = true; } },
+    window: { addEventListener(ev, fn) { winListeners[ev] = fn; }, print() { printed = true; } },
     matchMedia: () => ({ matches: false, addEventListener() {} }),
     fetch: () => Promise.reject(new Error('offline')),
     scrollTo() {},
@@ -508,6 +509,7 @@ test('DOM simulado: todas as 6 abas, alternância de tema e fluxos interativos r
   }
   assert.match(els['#view'].innerHTML, /Relatório \(PDF\)/);
   assert.match(els['#view'].innerHTML, /Diário \(\.md\)/);
+  assert.match(els['#view'].innerHTML, /Evolução das últimas 4 semanas/);
   assert.match(els['#view'].innerHTML, /Diagnóstico e armazenamento/);
 
   // Relatório PDF preenche #printArea e chama window.print()
@@ -562,6 +564,27 @@ test('DOM simulado: todas as 6 abas, alternância de tema e fluxos interativos r
   assert.equal(els['#helpModal'].classList.contains(), true);
   listeners.keydown({ key: 't', target: { tagName: 'BODY' }, preventDefault() {} });
   assert.ok(['dark', 'light'].includes(sandbox.document.documentElement.dataset.theme));
+
+  // Fase 6: Quiz revisão rápida (5), filtro de categoria em Hoje e banner beforeinstallprompt
+  listeners.click({ target: { closest: () => ({ dataset: { tab: 'estudo' } }) } });
+  listeners.click({ target: { closest: () => ({ dataset: { action: 'studysec', v: 'entrevista' } }) } });
+  listeners.click({ target: { closest: () => ({ dataset: { action: 'quizstart' } }) } });
+  assert.match(els['#view'].innerHTML, /Revisão rápida \(1\/5\)/);
+  listeners.click({ target: { closest: () => ({ dataset: { action: 'quizreveal' } }) } });
+  assert.match(els['#view'].innerHTML, /Acertei \(domino\)/);
+  listeners.click({ target: { closest: () => ({ dataset: { action: 'quizanswer', v: '1' } }) } });
+  assert.match(els['#view'].innerHTML, /Revisão rápida \(2\/5\)/);
+  listeners.click({ target: { closest: () => ({ dataset: { action: 'quizclose' } }) } });
+
+  listeners.click({ target: { closest: () => ({ dataset: { tab: 'hoje' } }) } });
+  assert.match(els['#view'].innerHTML, /data-action="hojecat"/);
+  listeners.click({ target: { closest: () => ({ dataset: { action: 'hojecat', v: 'deus' } }) } });
+  assert.match(els['#view'].innerHTML, /data-action="hojecat" data-v="deus"/);
+
+  let prevented = false;
+  winListeners.beforeinstallprompt?.({ preventDefault() { prevented = true; }, prompt: () => Promise.resolve(), userChoice: Promise.resolve({ outcome: 'accepted' }) });
+  assert.equal(prevented, true);
+  assert.match(els['#view'].innerHTML, /data-action="installapp"/);
 });
 
 /* ---------- 6. Fase 4 — Flashcards, 6 meses, perfis portáteis e static analysis ---------- */
@@ -689,4 +712,135 @@ test('Fase 5 (RT-028, RT-030, RT-031): exportDiaryMarkdown(), storageDiagnostics
   assert.equal(diag.feedKb, 2);
   assert.equal(diag.counts.profiles, 3);
   assert.ok(Array.isArray(app.NETWORKING_TEMPLATES) && app.NETWORKING_TEMPLATES.length >= 3);
+});
+
+/* ---------- 8. Fase 6 — Validação de horários, quiz rápido, 4 semanas e BUG-17/18 ---------- */
+test('Fase 6 (BUG-17): normalizeTime() rejeita horários inválidos e protege sanitizeBlocks() e exportICSContent()', () => {
+  assert.equal(app.normalizeTime('8:05'), '08:05');
+  assert.equal(app.normalizeTime('23:59'), '23:59');
+  assert.equal(app.normalizeTime('00:00'), '00:00');
+  assert.equal(app.normalizeTime('24:00'), '');
+  assert.equal(app.normalizeTime('12:60'), '');
+  assert.equal(app.normalizeTime('invalido'), '');
+  assert.equal(app.isValidTime('09:30'), true);
+  assert.equal(app.isValidTime('99:99'), false);
+
+  const st = app.normalizeState({
+    blocks: [
+      { id: 'ok', start: '8:00', end: '9:30', cat: 'estudo', title: 'Estudo', days: [1] },
+      { id: 'bad1', start: '25:00', end: '26:00', cat: 'estudo', title: 'Quebrado', days: [1] },
+      { id: 'bad2', start: 'abc', end: '10:00', cat: 'estudo', title: 'NaN', days: [1] },
+    ],
+  });
+  assert.equal(st.blocks.length, 1);
+  assert.equal(st.blocks[0].start, '08:00');
+  assert.equal(st.blocks[0].end, '09:30');
+
+  const ics = app.exportICSContent([
+    { id: 'ok', start: '8:00', end: '09:00', cat: 'estudo', title: 'Valido', days: [1] },
+    { id: 'corrupt', start: 'bad', end: 'time', cat: 'estudo', title: 'Invalido', days: [1] },
+  ], new Date(2026, 11, 14));
+  assert.match(ics, /DTSTART:20261214T080000/);
+  assert.doesNotMatch(ics, /Invalido|Tbad00/);
+});
+
+test('Fase 6 (RT-033): 22 flashcards (com Segurança OWASP) e pickQuickQuiz() prioriza pendentes sem duplicatas', () => {
+  assert.equal(app.DEFAULT_INTERVIEW_QA.length, 22);
+  const sec = app.DEFAULT_INTERVIEW_QA.filter(q => q.topic === 'Segurança');
+  assert.equal(sec.length, 4);
+
+  const qs = [
+    { id: 'q1', topic: 'QA', q: '1' },
+    { id: 'q2', topic: 'QA', q: '2' },
+    { id: 'q3', topic: 'Segurança', q: '3' },
+    { id: 'q4', topic: 'Segurança', q: '4' },
+    { id: 'q5', topic: 'API & SQL', q: '5' },
+    { id: 'q6', topic: 'C#/.NET', q: '6' },
+  ];
+  const notes = { q1: { mastered: true }, q2: { mastered: true }, q3: { mastered: true } };
+  const picked = app.pickQuickQuiz(qs, notes, 5, () => 0.42);
+  assert.equal(picked.length, 5);
+  assert.equal(new Set(picked.map(x => x.id)).size, 5);
+  // As 3 pendentes (q4, q5, q6) vêm obrigatoriamente nas 3 primeiras posições
+  const first3 = new Set(picked.slice(0, 3).map(x => x.id));
+  assert.deepEqual(first3, new Set(['q4', 'q5', 'q6']));
+});
+
+test('Fase 6 (RT-035): last4WeeksSummary() e weekOverWeekDelta() comparam últimas 4 semanas', () => {
+  const ref = new Date(2026, 11, 23); // quarta 23/12/2026 (semana atual começa 21/12)
+  const st = app.defaultState();
+  st.jobs = [
+    { id: 'j1', date: '2026-12-22', company: 'A', role: 'QA', status: 'Enviado' },
+    { id: 'j2', date: '2026-12-23', company: 'B', role: 'QA', status: 'Enviado' },
+    { id: 'j3', date: '2026-12-23', company: 'C', role: 'QA', status: 'Enviado' },
+    { id: 'j4', date: '2026-12-15', company: 'D', role: 'QA', status: 'Enviado' }, // semana anterior (14/12)
+    { id: 'j5', date: '2026-12-01', company: 'E', role: 'QA', status: 'Enviado' }, // 3 semanas atrás (30/11)
+  ];
+  st.uber = [
+    { id: 'u1', date: '2026-12-22', gross: 400, costs: 100, hours: 8, km: 150 },
+    { id: 'u2', date: '2026-12-16', gross: 300, costs: 100, hours: 6, km: 120 },
+  ];
+  st.study = [
+    { id: 's1', date: '2026-12-22', minutes: 120, topic: 'OWASP' },
+    { id: 's2', date: '2026-12-15', minutes: 60, topic: 'SQL' },
+  ];
+  const weeks = app.last4WeeksSummary(st, ref);
+  assert.equal(weeks.length, 4);
+  assert.equal(weeks[3].label, 'Atual');
+  assert.equal(weeks[3].jobs, 3);
+  assert.equal(weeks[3].uberNet, 300);
+  assert.equal(weeks[3].study, 120);
+  assert.equal(weeks[2].jobs, 1);
+  assert.equal(weeks[2].uberNet, 200);
+  assert.equal(weeks[2].study, 60);
+  assert.equal(weeks[0].jobs, 1);
+
+  const delta = app.weekOverWeekDelta(weeks);
+  assert.equal(delta.jobs, 2);
+  assert.equal(delta.uberNet, 100);
+  assert.equal(delta.study, 60);
+  assert.equal(app.fmtDelta(2), '+2');
+  assert.equal(app.fmtDelta(-15, ' min'), '-15 min');
+  assert.equal(app.fmtDelta(0, '%'), '0%');
+});
+
+test('Fase 6 (BUG-18): mailopen faz trim no destinatário antes de abrir mailto e salvar candidatura', () => {
+  const code = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+  const store = new Map();
+  const listeners = {};
+  const els = {
+    '#view': { innerHTML: '' },
+    '#title': { textContent: '' },
+    '#clock': { textContent: '' },
+    '#themeBtn': { textContent: '', title: '', setAttribute() {} },
+    '#netBadge': { classList: { toggle() {} } },
+    '#toast': { innerHTML: '', classList: { remove() {}, add() {} } },
+  };
+  const loc = { search: '?email=%20rh%40empresa.com.br%20&vaga=QA%20Pleno', pathname: '/', protocol: 'http:', href: 'http://localhost/' };
+  const sandbox = {
+    console, Date, Math, JSON, Array, Object, Set, Map, Number, String, Boolean, RegExp, Error, URL, URLSearchParams,
+    parseFloat, isFinite, encodeURIComponent, setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0,
+    localStorage: { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)) },
+    location: loc,
+    history: { replaceState() {} },
+    navigator: { onLine: true, storage: { persist: () => Promise.resolve() } },
+    window: { addEventListener() {} },
+    matchMedia: () => ({ matches: false, addEventListener() {} }),
+    fetch: () => Promise.reject(new Error('offline')),
+    scrollTo() {},
+    document: {
+      documentElement: { dataset: {} },
+      activeElement: null,
+      querySelector: s => els[s] || null,
+      querySelectorAll: () => [],
+      addEventListener: (ev, fn) => { listeners[ev] = fn; },
+    },
+  };
+  vm.runInNewContext(code, sandbox);
+  // Simula edição manual com espaços no campo "Para"
+  listeners.input({ target: { dataset: { mail: 'to' }, value: '  rh@empresa.com.br  ' } });
+  listeners.click({ target: { closest: () => ({ dataset: { action: 'mailopen' } }) } });
+  assert.match(loc.href, /^mailto:rh@empresa\.com\.br\?/);
+  const saved = JSON.parse(store.get('rotina.v1'));
+  assert.equal(saved.jobs[0].link, 'mailto:rh@empresa.com.br');
 });

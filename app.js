@@ -93,6 +93,10 @@ const DEFAULT_INTERVIEW_QA = [
   { id: 'iq16', topic: 'IA & CI/CD', q: 'Como testar uma feature que usa LLM (evals)?', a: 'Criar dataset de casos reais + bordas (alucinação, prompt injection, formato JSON), usar métricas determinísticas (schema/regex) + juiz/rubrica calibrada e rodar regressão a cada mudança de prompt ou modelo.' },
   { id: 'iq17', topic: 'IA & CI/CD', q: 'Quais métricas de qualidade realmente importam (DORA e bugs escapados)?', a: 'Frequência de deploy, lead time, taxa de falha de mudança (CFR), MTTR e taxa de bugs escapados em produção — sempre para melhorar o processo, nunca para punir pessoas.' },
   { id: 'iq18', topic: 'IA & CI/CD', q: 'Como você usa IA no dia a dia de QA sem abrir mão de rigor?', a: 'Acelerar geração de massa, revisão de critérios de aceite e rascunhos de automação/scripts, mas sempre revisando código, rodando oráculos determinísticos e verificando comportamento real.' },
+  { id: 'iq19', topic: 'Segurança', q: 'Como testar vulnerabilidades BOLA/IDOR em APIs REST (OWASP API1)?', a: 'Autenticar com dois usuários/perfis distintos e tentar ler, alterar ou excluir recursos do usuário B usando o token do usuário A (trocando IDs na rota, query ou body), validando retorno 403/404 sem vazamento.' },
+  { id: 'iq20', topic: 'Segurança', q: 'Quais cuidados testar para evitar XSS e links maliciosos (javascript:) no front-end?', a: 'Enviar payloads HTML/script em campos de texto e URLs com javascript:/data:, confirmar escape de saída (textContent/entidades HTML), validação estrita de protocolo (http/https/mailto) e cabeçalhos CSP.' },
+  { id: 'iq21', topic: 'Segurança', q: 'Como testar SQL Injection e validar uso de queries parametrizadas?', a: 'Testar caracteres especiais, aspas e payloads clássicos em filtros, ordenação e busca; confirmar ausência de erro SQL exposto, uso de parâmetros/ORM seguro e menor privilégio na conexão do banco.' },
+  { id: 'iq22', topic: 'Segurança', q: 'O que validar em autenticação JWT, expiração de sessão e políticas CORS?', a: 'Verificar assinatura válida (rejeitar alg=none ou token adulterado), expiração (exp), revogação/logout, escopos/roles no backend (nunca só na UI) e CORS restrito às origens autorizadas sem wildcard com credenciais.' },
 ];
 const WEBMAIL_DOMAINS = /^(gmail|googlemail|outlook|hotmail|live|msn|yahoo|ymail|icloud|me|uol|bol|terra|ig|globo|globomail|proton|protonmail|zoho|aol|gmx|mail)$/i;
 const NETWORKING_TEMPLATES = [
@@ -125,7 +129,20 @@ const parseKey = k => {
   const [y, m, d] = String(k).split('-').map(Number);
   return new Date(y, m - 1, d);
 };
-const toMin = t => { const [h, m] = String(t || '00:00').split(':').map(Number); return h * 60 + m; };
+const normalizeTime = t => {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(String(t ?? '').trim());
+  if (!m) return '';
+  const h = Number(m[1]), min = Number(m[2]);
+  if (h < 0 || h > 23 || min < 0 || min > 59) return '';
+  return `${pad(h)}:${pad(min)}`;
+};
+const isValidTime = t => Boolean(normalizeTime(t));
+const toMin = t => {
+  const norm = normalizeTime(t);
+  if (!norm) return NaN;
+  const [h, m] = norm.split(':').map(Number);
+  return h * 60 + m;
+};
 const money = v => (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const num = v => {
   if (typeof v === 'number') return Number.isFinite(v) ? v : 0;
@@ -263,10 +280,12 @@ function holidayBlocks() {
 }
 function sanitizeBlocks(list) {
   return (Array.isArray(list) ? list : [])
-    .filter(b => b && typeof b === 'object' && typeof b.start === 'string' && typeof b.end === 'string')
+    .filter(b => b && typeof b === 'object' && isValidTime(b.start) && isValidTime(b.end))
     .map(b => ({
       ...b,
       id: String(b.id || newId()),
+      start: normalizeTime(b.start),
+      end: normalizeTime(b.end),
       title: String(b.title ?? ''),
       cat: CATS[b.cat] ? b.cat : 'descanso',
       days: [...new Set((Array.isArray(b.days) ? b.days : []).map(Number).filter(d => Number.isInteger(d) && d >= 0 && d <= 6))],
@@ -458,15 +477,15 @@ function save() {
 }
 
 /* ---------- regras ---------- */
-function blocksFor(k) {
+function blocksFor(k, state = S) {
   const dow = parseKey(k).getDay();
-  let l = S.blocks.filter(b => b.days.includes(dow)).sort((a, b) => toMin(a.start) - toMin(b.start));
-  if (S.minimal[k]) l = l.filter(b => ESSENTIAL.includes(b.cat));
+  let l = (state.blocks || []).filter(b => b.days.includes(dow)).sort((a, b) => toMin(a.start) - toMin(b.start));
+  if (state.minimal?.[k]) l = l.filter(b => ESSENTIAL.includes(b.cat));
   return l;
 }
-function completion(k) {
-  const l = blocksFor(k); if (!l.length) return null;
-  const c = S.checks[k] || {};
+function completion(k, state = S) {
+  const l = blocksFor(k, state); if (!l.length) return null;
+  const c = state.checks?.[k] || {};
   return l.filter(b => c[b.id]).length / l.length;
 }
 function streak(refDate = new Date()) {
@@ -540,20 +559,62 @@ const followUpMail = j => {
   return `${base}?subject=${encodeURIComponent('Re: Candidatura - ' + j.role)}&body=${encodeURIComponent(
     `Olá, tudo bem?\n\nNo dia ${fmtDate(j.date)} enviei meu currículo para a vaga de ${j.role} e gostaria de saber se o processo seletivo ainda está em andamento. Continuo muito interessado na oportunidade.\n\nObrigado!\n\nMateus Meneses${S.settings.phone ? '\n' + S.settings.phone : ''}`)}`;
 };
-function weekSummary(ref = new Date()) {
-  const ws = weekStart(ref), today = dkey(ref), sum = (a, f) => a.reduce((t, x) => t + num(x[f]), 0);
-  const uber = S.uber.filter(u => inWeek(u.date, ws));
-  const moods = Object.entries(S.mood).filter(([k, m]) => inWeek(k, ws) && m.score != null).map(([, m]) => m.score);
+function weekSummaryFor(state = S, ref = new Date(), nowRef = ref) {
+  const ws = weekStart(ref), today = dkey(nowRef), sum = (a, f) => a.reduce((t, x) => t + num(x[f]), 0);
+  const uber = (state.uber || []).filter(u => inWeek(u.date, ws));
+  const moods = Object.entries(state.mood || {}).filter(([k, m]) => inWeek(k, ws) && m?.score != null).map(([, m]) => m.score);
   const days = [...Array(7)].map((_, i) => { const d = new Date(ws); d.setDate(d.getDate() + i); return dkey(d); })
-    .filter(k => k < today || (k === today && (completion(k) ?? 0) > 0));
-  const comps = days.map(completion).filter(c => c !== null);
+    .filter(k => k < today || (k === today && (completion(k, state) ?? 0) > 0));
+  const comps = days.map(k => completion(k, state)).filter(c => c !== null);
+  const bills = num(state.settings?.monthlyBills);
   return {
-    jobs: S.jobs.filter(j => inWeek(j.date, ws)).length, jobsGoal: S.settings.jobsPerDay * 5,
-    uberNet: sum(uber, 'gross') - sum(uber, 'costs'), uberGoal: weeklyGoal(),
-    study: S.study.filter(s => inWeek(s.date, ws)).reduce((a, s) => a + num(s.minutes), 0), studyGoal: num(S.settings.studyWeekMin),
+    startKey: dkey(ws),
+    jobs: (state.jobs || []).filter(j => inWeek(j.date, ws)).length,
+    jobsGoal: num(state.settings?.jobsPerDay) * 5,
+    uberNet: sum(uber, 'gross') - sum(uber, 'costs'),
+    uberGoal: bills * 12 / 52,
+    study: (state.study || []).filter(s => inWeek(s.date, ws)).reduce((a, s) => a + num(s.minutes), 0),
+    studyGoal: num(state.settings?.studyWeekMin),
     mood: moods.length ? MOODS[Math.round(moods.reduce((a, b) => a + b, 0) / moods.length)] : '—',
     routine: comps.length ? Math.round(comps.reduce((a, b) => a + b, 0) / comps.length * 100) : 0,
   };
+}
+function weekSummary(ref = new Date()) {
+  return weekSummaryFor(S, ref, ref);
+}
+function last4WeeksSummary(state = S, refDate = new Date()) {
+  const out = [];
+  for (let i = 3; i >= 0; i--) {
+    const d = new Date(refDate);
+    d.setDate(d.getDate() - i * 7);
+    const w = weekSummaryFor(state, d, refDate);
+    out.push({
+      label: i === 0 ? 'Atual' : fmtDate(w.startKey),
+      startKey: w.startKey,
+      jobs: w.jobs,
+      uberNet: w.uberNet,
+      study: w.study,
+      routine: w.routine,
+      mood: w.mood,
+    });
+  }
+  return out;
+}
+function weekOverWeekDelta(weeks = []) {
+  if (!Array.isArray(weeks) || weeks.length < 2) {
+    return { jobs: 0, uberNet: 0, study: 0, routine: 0 };
+  }
+  const cur = weeks[weeks.length - 1], prev = weeks[weeks.length - 2];
+  return {
+    jobs: (cur.jobs || 0) - (prev.jobs || 0),
+    uberNet: (cur.uberNet || 0) - (prev.uberNet || 0),
+    study: (cur.study || 0) - (prev.study || 0),
+    routine: (cur.routine || 0) - (prev.routine || 0),
+  };
+}
+function fmtDelta(n, suffix = '') {
+  if (!Number.isFinite(n) || n === 0) return '0' + suffix;
+  return (n > 0 ? '+' : '') + n + suffix;
 }
 
 /* ---------- candidatura por e-mail (posts do LinkedIn) ---------- */
@@ -977,6 +1038,19 @@ function filterInterviewQuestions(questions, notes = {}, { topic = 'all', onlyPe
     return true;
   });
 }
+function pickQuickQuiz(questions = [], notes = {}, count = 5, rng = Math.random) {
+  const shuffle = arr => {
+    const out = [...arr];
+    for (let i = out.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      [out[i], out[j]] = [out[j], out[i]];
+    }
+    return out;
+  };
+  const pending = shuffle(questions.filter(q => !notes?.[q.id]?.mastered));
+  const mastered = shuffle(questions.filter(q => notes?.[q.id]?.mastered));
+  return [...pending, ...mastered].slice(0, Math.max(0, Number(count) || 0));
+}
 
 function isDuplicateJob(jobs = [], candidate = {}) {
   const url = safeUrl(candidate.link || candidate.url, true);
@@ -1084,6 +1158,9 @@ let studySection = 'trilha'; // 'trilha' | 'entrevista'
 let interviewTopic = 'all';
 let interviewPendingOnly = false;
 const openAnswers = new Set();
+let quizState = null; // { items, idx, revealed, score, done }
+let hojeCat = 'all';
+let installPrompt = null;
 let showAllUber = false;
 let showAllStudy = false;
 let updateReady = false;
@@ -1143,11 +1220,19 @@ const views = {
     const doy = dayOfYear(now), mood = S.mood[k] || {};
     const jt = jobsOn(k), goal = S.settings.jobsPerDay;
     const bk = daysSinceBackup();
+    const presentCats = [...new Set(l.map(b => b.cat).filter(cat => CATS[cat]))];
+    const activeCat = hojeCat !== 'all' && presentCats.includes(hojeCat) ? hojeCat : 'all';
+    const shownBlocks = activeCat === 'all' ? l : l.filter(b => b.cat === activeCat);
     return `
     ${updateReady ? `
     <div class="card alert row between">
       <span class="muted">✨ Nova versão do Rotina disponível.</span>
       <button class="btn primary" data-action="reloadapp">Atualizar</button>
+    </div>` : ''}
+    ${installPrompt ? `
+    <div class="card alert row between">
+      <span class="muted">📲 Instale o Rotina na tela inicial para abrir mais rápido e offline.</span>
+      <button class="btn primary sm" data-action="installapp">Instalar</button>
     </div>` : ''}
     <div class="card">
       <div class="muted">${now.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}</div>
@@ -1155,14 +1240,18 @@ const views = {
       <div class="muted">📖 Leitura de hoje: <b>${READINGS[doy % READINGS.length]}</b></div>
     </div>
 
-    ${now.getDay() === 0 ? (() => { const w = weekSummary(now); return `
+    ${now.getDay() === 0 ? (() => {
+      const w = weekSummary(now);
+      const weeks4 = last4WeeksSummary(S, now);
+      const delta = weekOverWeekDelta(weeks4);
+      return `
     <div class="card help">
       <h2>📋 Revisão da semana</h2>
       <div class="grid2">
-        <div class="stat"><b>${w.jobs}/${w.jobsGoal}</b><small>candidaturas</small></div>
+        <div class="stat"><b>${w.jobs}/${w.jobsGoal}</b><small>candidaturas (${fmtDelta(delta.jobs)} vs sem. ant.)</small></div>
         <div class="stat"><b>${money(w.uberNet).replace(',00', '')}</b><small>Uber líquido${w.uberGoal ? ` (meta ${money(w.uberGoal).replace(',00', '')})` : ''}</small></div>
-        <div class="stat"><b>${w.study}/${w.studyGoal} min</b><small>estudo</small></div>
-        <div class="stat"><b>${w.routine}% · ${w.mood}</b><small>rotina · humor médio</small></div>
+        <div class="stat"><b>${w.study}/${w.studyGoal} min</b><small>estudo (${fmtDelta(delta.study, ' min')})</small></div>
+        <div class="stat"><b>${w.routine}% · ${w.mood}</b><small>rotina (${fmtDelta(delta.routine, '%')}) · humor</small></div>
       </div>
       <p class="muted small" style="margin-top:8px">O que funcionou? O que ajustar na rotina da próxima semana? Uma semana imperfeita ainda é progresso.</p>
     </div>`; })() : ''}
@@ -1220,7 +1309,11 @@ const views = {
         <button class="btn ${S.minimal[k] ? 'primary' : 'ghost'}" data-action="minimal">${S.minimal[k] ? '✓ Modo dia difícil' : 'Dia difícil?'}</button>
       </div>
       ${S.minimal[k] ? `<p class="muted small">Hoje vale o mínimo: Deus, trabalho e família. E mande <b>pelo menos 1</b> currículo se conseguir. Tudo bem.</p>` : ''}
-      ${l.length ? l.map(b => {
+      ${presentCats.length > 1 ? `<div class="chips" role="group" aria-label="Filtrar blocos de hoje por categoria">
+        <button type="button" class="chip ${activeCat === 'all' ? 'on' : ''}" data-action="hojecat" data-v="all">Todos (${l.length})</button>
+        ${presentCats.map(ck => `<button type="button" class="chip ${activeCat === ck ? 'on' : ''}" data-action="hojecat" data-v="${esc(ck)}">${CATS[ck].i} ${esc(CATS[ck].l)}</button>`).join('')}
+      </div>` : ''}
+      ${shownBlocks.length ? shownBlocks.map(b => {
         const cat = CATS[b.cat] || CATS.descanso;
         const isNow = isBlockNow(b, nm);
         return `<div class="block ${c[b.id] ? 'done' : ''} ${isNow ? 'now' : ''}" style="--c:${cat.c}" data-action="check" data-id="${esc(b.id)}" role="button" tabindex="0" aria-pressed="${Boolean(c[b.id])}">
@@ -1514,12 +1607,42 @@ const views = {
       <button type="button" class="chip ${studySection === 'entrevista' ? 'on' : ''}" data-action="studysec" data-v="entrevista">🎤 Revisão de Entrevista (${masteredCount}/${allQs.length})</button>
     </div>
     ${studySection === 'entrevista' ? `
+    ${quizState ? (() => {
+      if (quizState.done) {
+        return `<div class="card help">
+          <h2>⚡ Revisão rápida concluída</h2>
+          <p>Você marcou <b>${quizState.score} de ${quizState.items.length}</b> pergunta(s) como dominada(s). Seu progresso já foi salvo nos flashcards.</p>
+          <div class="row">
+            <button type="button" class="btn primary" data-action="quizstart">Nova revisão (5)</button>
+            <button type="button" class="btn ghost" data-action="quizclose">Voltar aos flashcards</button>
+          </div>
+        </div>`;
+      }
+      const cur = quizState.items[quizState.idx];
+      return `<div class="card help">
+        <div class="row between" style="margin-bottom:8px">
+          <h2 style="margin:0">⚡ Revisão rápida (${quizState.idx + 1}/${quizState.items.length})</h2>
+          <button type="button" class="btn sm ghost" data-action="quizclose">Sair</button>
+        </div>
+        <span class="tag">${esc(cur.topic)}</span>
+        <div class="flash-q" style="margin-top:8px">${esc(cur.q)}</div>
+        ${quizState.revealed ? `
+          <div class="flash-a">${esc(cur.a || 'Sem resposta-guia cadastrada.')}</div>
+          <div class="grid2" style="margin-top:10px">
+            <button type="button" class="btn primary" data-action="quizanswer" data-v="1">✓ Acertei (domino)</button>
+            <button type="button" class="btn" data-action="quizanswer" data-v="0">↻ Preciso revisar</button>
+          </div>` : `<button type="button" class="btn primary full" style="margin-top:8px" data-action="quizreveal">Mostrar resposta-guia</button>`}
+      </div>`;
+    })() : ''}
     <div class="card">
       <div class="row between" style="margin-bottom:8px">
         <h2 style="margin:0">🎤 Flashcards QA / SDET / C# / IA</h2>
         <span class="muted small">Dominadas: <b>${masteredCount}/${allQs.length}</b></span>
       </div>
-      <p class="muted small">Pratique em voz alta, revele a resposta-guia e anote seu exemplo prático (STAR) — tudo salvo só no aparelho.</p>
+      <div class="row between" style="margin-bottom:8px">
+        <span class="muted small">Pratique em voz alta, revele a resposta-guia e anote seu exemplo prático (STAR).</span>
+        <button type="button" class="btn sm primary" data-action="quizstart">⚡ Revisão rápida (5)</button>
+      </div>
       <div class="chips">
         <button type="button" class="chip ${interviewTopic === 'all' ? 'on' : ''}" data-action="iqtopic" data-v="all">Todos</button>
         ${topics.map(tp => `<button type="button" class="chip ${interviewTopic === tp ? 'on' : ''}" data-action="iqtopic" data-v="${esc(tp)}">${esc(tp)}</button>`).join('')}
@@ -1550,7 +1673,7 @@ const views = {
     <form class="card" data-form="customq">
       <h2>Adicionar pergunta de entrevista</h2>
       <div class="grid2">
-        <label>Tema<select name="topic">${['QA', 'Automação', 'C#/.NET', 'API & SQL', 'IA & CI/CD', 'Comportamental'].map(t => `<option>${t}</option>`).join('')}</select></label>
+        <label>Tema<select name="topic">${['QA', 'Automação', 'C#/.NET', 'API & SQL', 'IA & CI/CD', 'Segurança', 'Comportamental'].map(t => `<option>${t}</option>`).join('')}</select></label>
         <label>Pergunta<input name="q" required placeholder="Ex.: Como testar webhooks assíncronos?"></label>
       </div>
       <label>Resposta-guia (opcional)<textarea name="a" placeholder="Pontos-chave para lembrar na hora..."></textarea></label>
@@ -1637,7 +1760,14 @@ const views = {
     const rawStateLen = typeof localStorage !== 'undefined' ? (localStorage.getItem(KEY) || '').length : 0;
     const rawFeedLen = typeof localStorage !== 'undefined' ? (localStorage.getItem('rotina.feed') || '').length : 0;
     const diag = storageDiagnostics(S, rawStateLen, rawFeedLen);
+    const weeks4 = last4WeeksSummary(S);
+    const delta = weekOverWeekDelta(weeks4);
     return `
+    ${installPrompt ? `
+    <div class="card alert row between">
+      <span class="muted">📲 Instale o Rotina na tela inicial para abrir como app offline.</span>
+      <button class="btn primary sm" data-action="installapp">Instalar</button>
+    </div>` : ''}
     <div class="card">
       <h2>Diário de hoje</h2>
       <div class="moods" style="margin-bottom:10px">${MOODS.map((e, i) => `<button type="button" data-action="mood" data-v="${i}" class="${m.score === i ? 'on' : ''}" aria-label="Humor: ${MOOD_LABELS[i]}" aria-pressed="${m.score === i}">${e}</button>`).join('')}</div>
@@ -1703,6 +1833,22 @@ const views = {
       </div>
       <input type="file" id="importFile" accept="application/json,.json" class="hidden">
     </div>
+    <details class="card">
+      <summary>📅 Evolução das últimas 4 semanas</summary>
+      <table class="weeks-table" aria-label="Resumo comparativo das últimas 4 semanas">
+        <thead><tr><th>Semana</th><th>Vagas</th><th>Uber</th><th>Estudo</th><th>Rotina</th></tr></thead>
+        <tbody>
+          ${weeks4.map(w => `<tr>
+            <td>${esc(w.label)} ${w.mood !== '—' ? w.mood : ''}</td>
+            <td>${w.jobs}</td>
+            <td>${money(w.uberNet).replace(',00', '')}</td>
+            <td>${w.study}m</td>
+            <td>${w.routine}%</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+      <p class="muted small" style="margin-top:8px">Semana atual vs anterior: vagas <b>${fmtDelta(delta.jobs)}</b> · Uber <b>${delta.uberNet >= 0 ? '+' : ''}${money(delta.uberNet).replace(',00', '')}</b> · estudo <b>${fmtDelta(delta.study, ' min')}</b> · rotina <b>${fmtDelta(delta.routine, '%')}</b>.</p>
+    </details>
     <details class="card">
       <summary>🛠️ Diagnóstico e armazenamento (${diag.kbUsed} KB)</summary>
       <div class="muted small" style="margin-top:8px">
@@ -1817,17 +1963,18 @@ function exportICSContent(blocks = S.blocks, refDate = new Date()) {
   const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Rotina//PT-BR', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:Rotina'];
   for (const b of blocks) {
     const days = [...new Set((Array.isArray(b.days) ? b.days : []).map(Number).filter(d => Number.isInteger(d) && d >= 0 && d <= 6))];
-    if (!days.length || toMin(b.start) === toMin(b.end)) continue;
+    const start = normalizeTime(b.start), end = normalizeTime(b.end);
+    if (!days.length || !start || !end || toMin(start) === toMin(end)) continue;
     const d = new Date(refDate); d.setHours(0, 0, 0, 0);
     for (let step = 0; step < 7 && !days.includes(d.getDay()); step++) d.setDate(d.getDate() + 1);
     if (!days.includes(d.getDay())) continue;
     const ds = dkey(d).replace(/-/g, '');
     const endDate = new Date(d);
-    if (toMin(b.end) < toMin(b.start)) endDate.setDate(endDate.getDate() + 1);
+    if (toMin(end) < toMin(start)) endDate.setDate(endDate.getDate() + 1);
     const de = dkey(endDate).replace(/-/g, '');
     const cat = CATS[b.cat] || CATS.descanso;
     L.push('BEGIN:VEVENT', `UID:${b.id}@rotina`, `DTSTAMP:${stamp}`,
-      `DTSTART:${ds}T${b.start.replace(':', '')}00`, `DTEND:${de}T${b.end.replace(':', '')}00`,
+      `DTSTART:${ds}T${start.replace(':', '')}00`, `DTEND:${de}T${end.replace(':', '')}00`,
       `RRULE:FREQ=WEEKLY;BYDAY=${days.map(i => ICS_DAYS[i]).join(',')}`,
       `SUMMARY:${icsEsc(cat.i + ' ' + b.title)}`,
       'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsEsc(b.title)}`, 'TRIGGER:-PT5M', 'END:VALARM', 'END:VEVENT');
@@ -1937,12 +2084,23 @@ function initBrowser() {
   if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
     window.addEventListener('online', () => { updateNetBadge(); showToast('Conexão restabelecida.'); });
     window.addEventListener('offline', () => { updateNetBadge(); showToast('Modo offline ativo.'); });
+    window.addEventListener('beforeinstallprompt', e => {
+      e.preventDefault();
+      installPrompt = e;
+      if (tab === 'hoje' || tab === 'eu') render();
+    });
+    window.addEventListener('appinstalled', () => {
+      installPrompt = null;
+      render();
+      showToast('Rotina instalado no aparelho!');
+    });
   }
 
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') {
       const m = $('#helpModal');
       if (m && !m.classList.contains('hidden')) { toggleHelpModal(false); return; }
+      if (quizState) { quizState = null; render(); return; }
       if (editing || editingJob || editingUber || editingStudy) {
         editing = null; editingJob = null; editingUber = null; editingStudy = null;
         render(); showToast('Edição cancelada.');
@@ -2091,7 +2249,18 @@ function initBrowser() {
       case 'roadstatus': roadFilterStatus = t.dataset.v || 'all'; render(); return;
       case 'roadtag': roadFilterTag = roadFilterTag === t.dataset.v ? 'all' : (t.dataset.v || 'all'); render(); return;
       case 'check': { const c = S.checks[k] = S.checks[k] || {}; c[id] = !c[id]; if (!c[id]) delete c[id]; break; }
-      case 'minimal': S.minimal[k] = !S.minimal[k]; if (!S.minimal[k]) delete S.minimal[k]; break;
+      case 'minimal': S.minimal[k] = !S.minimal[k]; if (!S.minimal[k]) delete S.minimal[k]; hojeCat = 'all'; break;
+      case 'hojecat': hojeCat = t.dataset.v || 'all'; render(); return;
+      case 'installapp': {
+        if (!installPrompt) return;
+        const ev = installPrompt;
+        installPrompt = null;
+        Promise.resolve(ev.prompt()).then(() => ev.userChoice).then(choice => {
+          if (choice?.outcome === 'accepted') showToast('Instalando Rotina...');
+          render();
+        }).catch(() => render());
+        return;
+      }
       case 'mood': moodOf(k).score = Number(t.dataset.v); break;
       case 'rday': rotinaDay = Number(t.dataset.v); editing = null; break;
       case 'edit': editing = id; scrollTo(0, 0); break;
@@ -2180,7 +2349,29 @@ function initBrowser() {
       case 'toggleuber': showAllUber = !showAllUber; render(); return;
       case 'togglestudy': showAllStudy = !showAllStudy; render(); return;
       case 'uberchart': uberChartMode = t.dataset.v === '6m' ? '6m' : '7d'; render(); return;
-      case 'studysec': studySection = t.dataset.v === 'entrevista' ? 'entrevista' : 'trilha'; render(); return;
+      case 'studysec': studySection = t.dataset.v === 'entrevista' ? 'entrevista' : 'trilha'; if (studySection !== 'entrevista') quizState = null; render(); return;
+      case 'quizstart': {
+        const items = pickQuickQuiz(allInterviewQuestions(S), S.interviewNotes, 5);
+        if (!items.length) { showToast('Nenhuma pergunta disponível.'); return; }
+        quizState = { items, idx: 0, revealed: false, score: 0, done: false };
+        render(); return;
+      }
+      case 'quizreveal': if (quizState) { quizState.revealed = true; render(); } return;
+      case 'quizanswer': {
+        if (!quizState || quizState.done) return;
+        const cur = quizState.items[quizState.idx];
+        const ok = t.dataset.v === '1';
+        if (cur) {
+          const prev = S.interviewNotes[cur.id] || { note: '', mastered: false };
+          S.interviewNotes[cur.id] = { ...prev, mastered: ok };
+        }
+        if (ok) quizState.score++;
+        quizState.idx++;
+        quizState.revealed = false;
+        if (quizState.idx >= quizState.items.length) quizState.done = true;
+        save(); render(); return;
+      }
+      case 'quizclose': quizState = null; render(); return;
       case 'iqtopic': interviewTopic = t.dataset.v || 'all'; render(); return;
       case 'iqpending': interviewPendingOnly = !interviewPendingOnly; render(); return;
       case 'iqreveal': {
@@ -2238,9 +2429,10 @@ function initBrowser() {
       }
       case 'noanswer': { e.preventDefault(); const j = S.jobs.find(x => x.id === id); if (j) j.status = 'Sem resposta'; break; }
       case 'mailopen': {
-        if (!mailDraft?.to) return;
-        location.href = `mailto:${mailDraft.to}?subject=${encodeURIComponent(mailDraft.subject)}&body=${encodeURIComponent(mailDraft.body)}`;
-        S.jobs.push({ id: newId(), date: k, company: mailDraft.company || mailDraft.to, role: mailDraft.vaga, link: 'mailto:' + mailDraft.to, status: 'Enviado', notes: 'por e-mail' });
+        const to = String(mailDraft?.to || '').trim();
+        if (!to) return;
+        location.href = `mailto:${to}?subject=${encodeURIComponent(mailDraft.subject)}&body=${encodeURIComponent(mailDraft.body)}`;
+        S.jobs.push({ id: newId(), date: k, company: mailDraft.company || to, role: mailDraft.vaga, link: 'mailto:' + to, status: 'Enviado', notes: 'por e-mail' });
         if (mailDraft.feedId) S.feedHidden[mailDraft.feedId] = true;
         mailDraft = null; break;
       }
@@ -2298,8 +2490,10 @@ function initBrowser() {
     if (kind === 'block') {
       const days = [...f.querySelectorAll('[name=days]:checked')].map(x => Number(x.value));
       if (!days.length) return alert('Escolha pelo menos um dia.');
-      if (toMin(v.end) === toMin(v.start)) return alert('Início e fim não podem ser iguais.');
-      const data = { title: v.title.trim(), start: v.start, end: v.end, cat: CATS[v.cat] ? v.cat : 'descanso', days };
+      const start = normalizeTime(v.start), end = normalizeTime(v.end);
+      if (!start || !end) return alert('Horário inválido. Use HH:MM.');
+      if (toMin(end) === toMin(start)) return alert('Início e fim não podem ser iguais.');
+      const data = { title: v.title.trim(), start, end, cat: CATS[v.cat] ? v.cat : 'descanso', days };
       if (editing === 'new') S.blocks.push({ id: newId(), ...data });
       else {
         const target = S.blocks.find(b => b.id === editing);
@@ -2433,7 +2627,7 @@ if (typeof document !== 'undefined') {
 } else if (typeof module !== 'undefined' && module.exports) {
   S = defaultState();
   module.exports = {
-    num, nonNeg, safeUrl, normalizeInputUrl, esc, dkey, isValidDateKey, parseKey, toMin, dayOfYear, daysAgo, fmtDate,
+    num, nonNeg, safeUrl, normalizeInputUrl, esc, dkey, isValidDateKey, parseKey, normalizeTime, isValidTime, toMin, dayOfYear, daysAgo, fmtDate,
     blockDurationMin, isBlockNow, isOvernightSpillover, findBlockOverlaps, defaultBlocks, defaultProfiles,
     switchRoutineProfile, createRoutineProfile, deleteRoutineProfile, serializeRoutineProfile, parseRoutineProfile,
     defaultState, defaultTimer, normalizeState,
@@ -2441,10 +2635,10 @@ if (typeof document !== 'undefined') {
     filterFeedJobs, filterMyJobs, isDuplicateJob, jobFunnel, timerElapsedSec, timerDisplaySec, formatTimer,
     roadmapTag, roadmapByTrack, filterRoadmap, uberLast7Days, renderUberChartSVG, uberLast6Months, renderUberMonthlySVG,
     uberGoalPace, bestUberDayOfWeek, exportDiaryMarkdown, storageDiagnostics, NETWORKING_TEMPLATES,
-    allInterviewQuestions, filterInterviewQuestions, DEFAULT_INTERVIEW_QA,
+    allInterviewQuestions, filterInterviewQuestions, pickQuickQuiz, DEFAULT_INTERVIEW_QA,
     consistencyLast14, dueBlockNotifications, monthReport, renderMonthlyReportHTML,
     csvCell, toCSV, summarizeBackup, resolveTheme,
-    blocksFor, completion, streak, lowMoodStreak, weekSummary,
+    blocksFor, completion, streak, lowMoodStreak, weekSummary, weekSummaryFor, last4WeeksSummary, weekOverWeekDelta, fmtDelta,
     setState: st => { S = st; },
     getState: () => S,
   };

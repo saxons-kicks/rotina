@@ -47,9 +47,15 @@ Este documento concentra as correções concluídas e o backlog priorizado do **
 - [x] **RT-031** Cartão recolhível de **mensagens manuais de networking para LinkedIn** na aba **Vagas** (pedido de indicação, abordagem de recrutador e agradecimento pós-entrevista — 100% copia-e-cola, zero envio automático; inspiração: `sergebulaev/linkedin-skills`).
 - [x] **RT-032** Corrigir bugs encontrados na Fase 5 (`BUG-15`: sobreposições aninhadas em `findBlockOverlaps()`; `BUG-16`: `feedmail` preservando `j.company` quando o e-mail é webmail) + expandir suíte de testes (`tests/rotina.test.mjs`) e subir Service Worker para `rotina-v12`.
 
+### Fase 6 — Quiz de revisão rápida, filtro por categoria em Hoje, comparativo 4 semanas e instalação PWA (`rotina-v13`)
+- [x] **RT-033** Modo **Revisão Rápida (5 perguntas)** nos flashcards de entrevista com priorização das não dominadas, placar final e 4 novos flashcards de Segurança QA / OWASP (total: 22 flashcards offline; inspiração: `microsoft/Security-101`, `zaproxy/zaproxy`).
+- [x] **RT-034** Filtro rápido por categoria na aba **Hoje** (`Todos` ou categoria específica) preservando o cálculo real de `% do dia cumprido` e `streak()`.
+- [x] **RT-035** Comparativo das **últimas 4 semanas** (`last4WeeksSummary()` + deltas semana a semana) disponível na Revisão da Semana de domingo (aba **Hoje**) e no histórico recolhível da aba **Eu**.
+- [x] **RT-036** Prompt nativo **"📲 Instalar app"** via `beforeinstallprompt`, correção de validação/normalização de horários `HH:MM` em `sanitizeBlocks()`/`exportICSContent()` (`BUG-17`), trim de `mailDraft.to` em `mailopen` (`BUG-18`), expansão de testes e Service Worker `rotina-v13`.
+
 ## Next
 
 - [ ] **RT-015** Adicionar suíte E2E opcional com Playwright (`microsoft/playwright`) para validar fluxos interativos em viewport mobile (`390x844`) e desktop (`1280x800`) no CI.
-- [ ] **RT-033** Adicionar modo "Revisão Rápida (5 min)" nos flashcards de entrevista sorteando 5 perguntas ainda não dominadas com placar ao final.
-- [ ] **RT-034** Adicionar filtro por categoria na aba **Hoje** (ex.: mostrar só trabalho/vagas ou todos os blocos) sem alterar o cálculo da meta do dia.
-- [ ] **RT-035** Adicionar histórico comparativo de semanas anteriores (últimas 4 semanas) na Revisão da Semana de domingo.
+- [ ] **RT-037** Adicionar duplicação rápida de bloco na aba **Rotina** (botão "Duplicar bloco" para criar variações em outros horários sem redigitar título/dias).
+- [ ] **RT-038** Adicionar visualização de "Próximo bloco" com contagem regressiva (ex.: `em 18 min`) no topo da aba **Hoje** quando fora de um bloco ativo.
+- [ ] **RT-039** Permitir anexar tags livres (ex.: `#C#`, `#remoto-exterior`, `#indicação`) nas candidaturas em **Vagas** e filtrar por tag.

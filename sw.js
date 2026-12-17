@@ -1,5 +1,5 @@
 // Cache do app para funcionar 100% offline. Mude a versão ao alterar arquivos.
-const VERSION = 'rotina-v12';
+const VERSION = 'rotina-v13';
 const ASSETS = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
