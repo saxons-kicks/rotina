@@ -540,6 +540,27 @@ const hasData = () => S.jobs.length || S.uber.length || S.study.length || Object
 /* ---------- vagas do robô (GitHub Actions → vagas.json) ---------- */
 const FEED_URLS = ['https://raw.githubusercontent.com/saxons-kicks/rotina/main/vagas.json', 'vagas.json'];
 let feed = (() => { try { return typeof localStorage !== 'undefined' ? (JSON.parse(localStorage.getItem('rotina.feed')) || null) : null; } catch { return null; } })();
+let feedLoading = false;
+function pickNewestFeed(current, candidates = [], feedHidden = {}) {
+  const ts = d => {
+    const t = Date.parse(d?.updatedAt || '');
+    return Number.isFinite(t) ? t : 0;
+  };
+  const valid = (Array.isArray(candidates) ? candidates : []).filter(d => d && Array.isArray(d.jobs));
+  if (!valid.length) return { ok: false, feed: current || null, changed: false, newCount: 0 };
+  let best = valid[0];
+  for (const cand of valid.slice(1)) {
+    if (ts(cand) > ts(best)) best = cand;
+  }
+  const curTs = ts(current), bestTs = ts(best);
+  if (current && Array.isArray(current.jobs) && curTs > bestTs) {
+    return { ok: true, feed: current, changed: false, newCount: 0 };
+  }
+  const prevIds = new Set((current?.jobs || []).map(j => j.id));
+  const newCount = best.jobs.filter(j => !prevIds.has(j.id) && !feedHidden?.[j.id]).length;
+  const changed = !current || bestTs > curTs || newCount > 0 || best.jobs.length !== (current.jobs || []).length;
+  return { ok: true, feed: best, changed, newCount };
+}
 function pruneFeedHidden(jobs) {
   if (!Array.isArray(jobs) || !jobs.length || !S?.feedHidden) return false;
   const active = new Set(jobs.map(j => j.id));
@@ -550,18 +571,32 @@ function pruneFeedHidden(jobs) {
   return changed;
 }
 async function loadFeed() {
-  for (const u of FEED_URLS) {
-    try {
-      const r = await fetch(u + '?t=' + Date.now(), { cache: 'no-store' });
-      if (!r.ok) continue;
-      const d = await r.json();
-      if (!Array.isArray(d.jobs)) continue;
-      feed = d;
-      try { localStorage.setItem('rotina.feed', JSON.stringify(d)); } catch { /* ignora cota do feed */ }
-      if (pruneFeedHidden(d.jobs)) save();
-      if (tab === 'vagas' || tab === 'hoje') render();
-      return;
-    } catch { /* offline: usa o que já está salvo */ }
+  if (feedLoading) return { ok: false, busy: true, changed: false, newCount: 0, updatedAt: feed?.updatedAt || null };
+  feedLoading = true;
+  if (tab === 'vagas') render();
+  try {
+    const settled = await Promise.allSettled(FEED_URLS.map(async u => {
+      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const tid = ctrl ? setTimeout(() => ctrl.abort(), 12000) : null;
+      try {
+        const r = await fetch(u + '?t=' + Date.now(), { cache: 'no-store', ...(ctrl ? { signal: ctrl.signal } : {}) });
+        if (!r.ok) return null;
+        const d = await r.json();
+        return d && Array.isArray(d.jobs) ? d : null;
+      } finally {
+        if (tid) clearTimeout(tid);
+      }
+    }));
+    const valid = settled.filter(x => x.status === 'fulfilled' && x.value).map(x => x.value);
+    const res = pickNewestFeed(feed, valid, S?.feedHidden);
+    if (!res.ok) return { ok: false, changed: false, newCount: 0, updatedAt: feed?.updatedAt || null };
+    feed = res.feed;
+    try { localStorage.setItem('rotina.feed', JSON.stringify(feed)); } catch { /* ignora cota do feed */ }
+    if (pruneFeedHidden(feed.jobs)) save();
+    return { ok: true, changed: res.changed, newCount: res.newCount, updatedAt: feed?.updatedAt || null, total: feed.jobs.length };
+  } finally {
+    feedLoading = false;
+    if (tab === 'vagas' || tab === 'hoje') render();
   }
 }
 /* ---------- follow-up e resumo semanal ---------- */
@@ -1533,12 +1568,13 @@ const views = {
       <div class="row between"><h2 style="margin:0">🤖 Vagas encontradas (${feedOpen().length})</h2>
         <div class="row">
           ${hiddenCount ? `<button class="btn sm ghost" data-action="feedrestore" title="Restaurar vagas ignoradas">Restaurar (${hiddenCount})</button>` : ''}
-          <button class="icon" data-action="feedreload" title="Atualizar vagas" aria-label="Atualizar vagas">🔄</button>
+          <button class="icon" data-action="feedreload" title="Verificar nova coleta do robô" aria-label="Atualizar vagas" ${feedLoading ? 'disabled' : ''}>${feedLoading ? '⏳' : '🔄'}</button>
         </div>
       </div>
-      <p class="muted small">Vagas remotas de QA buscadas automaticamente, ordenadas pela compatibilidade com o seu perfil. Resumo por e-mail todo dia às 18h.
-        ${feed?.updatedAt ? `Atualizado em ${new Date(feed.updatedAt).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}.` : 'Ainda não carregou (precisa de internet).'}
-        ${feed?.stats ? ` · ${feed.stats.highFit} alta(s) · ${feed.stats.sourcesOk}/${feed.stats.sourcesOk + feed.stats.sourcesFailed} fontes ativas.` : ''}</p>
+      <p class="muted small">Vagas remotas de QA buscadas pelo robô (10h e 18h), ordenadas por compatibilidade.
+        ${feed?.updatedAt ? `Última coleta: <b>${new Date(feed.updatedAt).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</b>.` : 'Ainda não carregou (precisa de internet).'}
+        ${feed?.stats ? ` · ${feed.stats.highFit} alta(s) · ${feed.stats.sourcesOk}/${feed.stats.sourcesOk + feed.stats.sourcesFailed} fontes ativas.` : ''}
+        · <a href="https://github.com/saxons-kicks/rotina/actions/workflows/vagas.yml" target="_blank" rel="noopener">Rodar robô agora ↗</a></p>
       <div class="grid2" style="margin-bottom:8px">
         <input type="search" data-filter="feedQuery" aria-label="Buscar vagas encontradas" placeholder="Buscar título, empresa, skill..." value="${esc(feedQuery)}">
         <div class="grid2">
@@ -2550,7 +2586,17 @@ function initBrowser() {
       case 'mailcopy':
         if (mailDraft) copyText(`Para: ${mailDraft.to}\nAssunto: ${mailDraft.subject}\n\n${mailDraft.body}`);
         return;
-      case 'feedreload': loadFeed().then(() => showToast('Vagas atualizadas.')); return;
+      case 'feedreload': {
+        loadFeed().then(res => {
+          if (res?.busy) return;
+          if (!res?.ok) { showToast('Sem conexão ou erro ao buscar vagas. Usando lista salva.'); return; }
+          if (res.changed && res.newCount > 0) { showToast(`${res.newCount} nova(s) vaga(s) carregada(s)!`); return; }
+          if (res.changed) { showToast('Lista de vagas atualizada!'); return; }
+          const when = res.updatedAt ? new Date(res.updatedAt).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : 'sem data';
+          showToast(`Já está na última coleta do robô (${when}).`);
+        });
+        return;
+      }
       case 'ics': exportICS(); return;
       case 'csvjobs': exportJobsCSV(); return;
       case 'csvuber': exportUberCSV(); return;
@@ -2751,7 +2797,7 @@ if (typeof document !== 'undefined') {
     blockDurationMin, isBlockNow, isOvernightSpillover, findBlockOverlaps, defaultBlocks, defaultProfiles,
     switchRoutineProfile, createRoutineProfile, deleteRoutineProfile, duplicateBlock, serializeRoutineProfile, parseRoutineProfile,
     defaultState, defaultTimer, normalizeState,
-    formatPretensao, cleanJobTitle, buildMail, exportICSContent, pruneFeedHidden,
+    formatPretensao, cleanJobTitle, buildMail, exportICSContent, pickNewestFeed, pruneFeedHidden,
     filterFeedJobs, filterMyJobs, parseJobTags, allJobTags, formatMinutesShort, currentAndNextBlock,
     isDuplicateJob, jobFunnel, timerElapsedSec, timerDisplaySec, formatTimer,
     roadmapTag, roadmapByTrack, filterRoadmap, uberLast7Days, renderUberChartSVG, uberLast6Months, renderUberMonthlySVG,

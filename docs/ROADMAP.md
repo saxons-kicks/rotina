@@ -58,6 +58,7 @@ Este documento concentra as correções concluídas e o backlog priorizado do **
 - [x] **RT-038** Cartão compacto de **bloco atual / próximo bloco** com contagem regressiva (`currentAndNextBlock()` + formatação `em X min` / `termina em X min`) na aba **Hoje**, respeitando modo dia difícil e atualizado ao vivo pelo `tick()`.
 - [x] **RT-039** **Tags livres nas candidaturas** (`parseJobTags()`, chips de filtro clicáveis em **Vagas → Minhas candidaturas**, extração automática de `#tags` nas anotações e coluna `Tags` no CSV; inspiração: `makeplane/plane`, `opf/openproject`, `BloopAI/vibe-kanban`).
 - [x] **RT-040** Corrigir `BUG-19` (`CATS[ck].n` nos chips de categoria da aba **Hoje**) e `BUG-20` (rejeitar campos obrigatórios preenchidos apenas com espaços em bloco/vaga/estudo/trilha), expandir testes automatizados e subir Service Worker para `rotina-v14`.
+- [x] **RT-044** Corrigir `BUG-21` no botão **🔄 Atualizar vagas** (`loadFeed()`/`feedreload`): consultar todas as URLs em paralelo com timeout, escolher sempre o `vagas.json` mais recente via `pickNewestFeed()` (protegendo contra cache de CDN), exibir estado de carregamento (`⏳`), toast honesto (novas vagas vs já na última coleta vs offline) e link direto para executar o robô manualmente no GitHub Actions (`rotina-v15`).
 
 ## Next
 

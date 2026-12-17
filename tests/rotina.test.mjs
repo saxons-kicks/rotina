@@ -285,9 +285,9 @@ test('vagas.mjs: goodTitle(), isLocationOk(), slugify(), isSafeHttpUrl() e extra
 });
 
 /* ---------- 4. Qualidade PWA, Acessibilidade WCAG AA e Privacidade ---------- */
-test('PWA: sw.js está em rotina-v14, style.css tem @media print e manifest.webmanifest separa purposes', () => {
+test('PWA: sw.js está em rotina-v15, style.css tem @media print e manifest.webmanifest separa purposes', () => {
   const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
-  assert.match(sw, /const VERSION = 'rotina-v14';/);
+  assert.match(sw, /const VERSION = 'rotina-v15';/);
   const css = readFileSync(new URL('../style.css', import.meta.url), 'utf8');
   assert.match(css, /@media print/);
   const manifest = JSON.parse(readFileSync(new URL('../manifest.webmanifest', import.meta.url), 'utf8'));
@@ -977,4 +977,84 @@ test('Fase 7 (BUG-20): formulários rejeitam campos obrigatórios preenchidos ap
     assert.equal(saved.jobs.length, 0);
     assert.equal(saved.study.length, 0);
   }
+});
+
+test('Fase 7.1 (BUG-21): pickNewestFeed() escolhe coleta mais recente sem downgrade de CDN e feedreload dá feedback honesto', async () => {
+  const cur = { updatedAt: '2026-12-17T10:00:00Z', jobs: [{ id: 'j1', title: 'QA 1' }] };
+  const olderCdn = { updatedAt: '2026-12-17T01:41:00Z', jobs: [{ id: 'j0', title: 'Antiga' }] };
+  const newer = { updatedAt: '2026-12-17T13:05:00Z', jobs: [{ id: 'j1', title: 'QA 1' }, { id: 'j2', title: 'QA 2' }, { id: 'j3', title: 'QA 3' }] };
+
+  // Não faz downgrade para cache CDN antigo
+  const keepCur = app.pickNewestFeed(cur, [olderCdn], {});
+  assert.equal(keepCur.ok, true);
+  assert.equal(keepCur.changed, false);
+  assert.equal(keepCur.feed.updatedAt, cur.updatedAt);
+
+  // Escolhe a mais nova entre múltiplas URLs e conta apenas novas não ocultas
+  const picked = app.pickNewestFeed(cur, [olderCdn, newer], { j3: true });
+  assert.equal(picked.ok, true);
+  assert.equal(picked.changed, true);
+  assert.equal(picked.newCount, 1);
+  assert.equal(picked.feed.updatedAt, newer.updatedAt);
+
+  // Fluxo assíncrono real no DOM simulado: offline -> mesma coleta -> nova coleta
+  const code = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+  const store = new Map();
+  const listeners = {};
+  const els = {
+    '#view': { innerHTML: '' },
+    '#title': { textContent: '' },
+    '#clock': { textContent: '' },
+    '#themeBtn': { textContent: '', title: '', setAttribute() {} },
+    '#netBadge': { classList: { toggle() {} } },
+    '#toast': { innerHTML: '', classList: { remove() {}, add() {} } },
+  };
+  let mockFeed = null;
+  const sandbox = {
+    console, Date, Math, JSON, Array, Object, Set, Map, Number, String, Boolean, RegExp, Error, URL, URLSearchParams, Promise,
+    parseFloat, isFinite, encodeURIComponent, setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0,
+    localStorage: { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)) },
+    location: { search: '', pathname: '/', protocol: 'http:', href: 'http://localhost/' },
+    history: { replaceState() {} },
+    navigator: { onLine: true, storage: { persist: () => Promise.resolve() } },
+    window: { addEventListener() {} },
+    matchMedia: () => ({ matches: false, addEventListener() {} }),
+    fetch: () => mockFeed ? Promise.resolve({ ok: true, json: () => Promise.resolve(mockFeed) }) : Promise.reject(new Error('offline')),
+    scrollTo() {},
+    document: {
+      documentElement: { dataset: {} },
+      activeElement: null,
+      querySelector: s => els[s] || null,
+      querySelectorAll: () => [],
+      addEventListener: (ev, fn) => { listeners[ev] = fn; },
+    },
+  };
+  vm.runInNewContext(code, sandbox);
+  const flush = () => new Promise(r => setImmediate(r));
+  await flush();
+
+  // 1) Offline: não mente "Vagas atualizadas"
+  listeners.click({ target: { closest: () => ({ dataset: { tab: 'vagas' } }) } });
+  listeners.click({ target: { closest: () => ({ dataset: { action: 'feedreload' } }) } });
+  await flush(); await flush();
+  assert.match(els['#toast'].innerHTML, /Sem conexão/);
+
+  // 2) Primeira carga com 1 vaga
+  mockFeed = cur;
+  listeners.click({ target: { closest: () => ({ dataset: { action: 'feedreload' } }) } });
+  await flush(); await flush();
+  assert.match(els['#toast'].innerHTML, /1 nova\(s\) vaga\(s\)/);
+
+  // 3) Re-clique sem coleta nova no robô -> informa última coleta
+  listeners.click({ target: { closest: () => ({ dataset: { action: 'feedreload' } }) } });
+  await flush(); await flush();
+  assert.match(els['#toast'].innerHTML, /Já está na última coleta do robô/);
+
+  // 4) Nova coleta chega -> mostra novas vagas e atualiza UI
+  mockFeed = newer;
+  listeners.click({ target: { closest: () => ({ dataset: { action: 'feedreload' } }) } });
+  await flush(); await flush();
+  assert.match(els['#toast'].innerHTML, /2 nova\(s\) vaga\(s\)/);
+  assert.match(els['#view'].innerHTML, /QA 2/);
+  assert.match(els['#view'].innerHTML, /Rodar robô agora/);
 });
