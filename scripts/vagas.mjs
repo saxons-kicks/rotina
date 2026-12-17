@@ -209,7 +209,7 @@ const sources = {
     ];
     return collectByTerms(queries, async url => {
       const d = await getJSON(url);
-      return (d.jobs || []).filter(j => !j.jobGeo || LOC_OK.test(j.jobGeo)).map(j => ({
+      return (d.jobs || []).filter(j => isLocationOk(j.jobGeo)).map(j => ({
         id: `jcy-${j.id}`, src: 'Jobicy', title: clean(j.jobTitle), company: clean(j.companyName), url: j.url,
         location: clean(j.jobGeo) || 'Anywhere', published: j.pubDate, desc: j.jobDescription || j.jobExcerpt,
       }));

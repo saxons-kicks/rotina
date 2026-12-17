@@ -60,9 +60,15 @@ Este documento concentra as correções concluídas e o backlog priorizado do **
 - [x] **RT-040** Corrigir `BUG-19` (`CATS[ck].n` nos chips de categoria da aba **Hoje**) e `BUG-20` (rejeitar campos obrigatórios preenchidos apenas com espaços em bloco/vaga/estudo/trilha), expandir testes automatizados e subir Service Worker para `rotina-v14`.
 - [x] **RT-044** Corrigir `BUG-21` no botão **🔄 Atualizar vagas** (`loadFeed()`/`feedreload`): consultar todas as URLs em paralelo com timeout, escolher sempre o `vagas.json` mais recente via `pickNewestFeed()` (protegendo contra cache de CDN), exibir estado de carregamento (`⏳`), toast honesto (novas vagas vs já na última coleta vs offline) e link direto para executar o robô manualmente no GitHub Actions (`rotina-v15`).
 
+### Fase 8 — Foco integrado ao bloco, 6 meses de estudo em SVG, checklist pré-entrevista e robustez (`rotina-v16`)
+- [x] **RT-041** Atalho **"⏱️ Focar neste bloco"** na aba **Hoje** para iniciar o Timer de Estudo já calibrado com os minutos restantes do bloco ativo e abrir a aba **Estudo**.
+- [x] **RT-042** Gráfico SVG comparativo dos **últimos 6 meses de estudo** (`studyLast6Months()` + `renderStudyMonthlySVG()`, minutos realizados vs meta mensal proporcional) na aba **Estudo** (inspiração: `plausible/analytics`, `arp242/goatcounter`, `apache/superset`).
+- [x] **RT-043** **Checklist recolhível de pré-entrevista** (7 itens: áudio, câmera, link, CV/GitHub, casos STAR, perguntas para o time e foco) com persistência local e botão de reset na aba **Estudo → Revisão de Entrevista** (inspiração: `jwasham/coding-interview-university`, `donnemartin/system-design-primer`).
+- [x] **RT-045** Corrigir `BUG-22` (`clearfeedcache` com feedback honesto offline + `isLocationOk()` na fonte `jobicy` em `scripts/vagas.mjs`) e `BUG-23` (`streak(refDate, state)` e `monthReport()` puros sem mutar `S` global), herdar tags iniciais de `skills` no `feedapply`, expandir testes e subir Service Worker para `rotina-v16`.
+
 ## Next
 
 - [ ] **RT-015** Adicionar suíte E2E opcional com Playwright (`microsoft/playwright`) para validar fluxos interativos em viewport mobile (`390x844`) e desktop (`1280x800`) no CI.
-- [ ] **RT-041** Atalho "Focar neste bloco" na aba **Hoje** para iniciar o Timer de Estudo já calibrado com os minutos restantes do bloco ativo.
-- [ ] **RT-042** Gráfico SVG comparativo dos últimos 6 meses de estudo (minutos realizados vs meta mensal) na aba **Estudo**.
-- [ ] **RT-043** Checklist recolhível de pré-entrevista (áudio, câmera, link, CV aberto, perguntas para o time) na aba **Estudo → Revisão de Entrevista**.
+- [ ] **RT-046** Suporte a dias de folga / férias planejados sem quebrar a sequência (`streak()`), marcáveis no calendário/rotina.
+- [ ] **RT-047** Exportação do histórico de sessões de estudo em CSV (`rotina-estudo-AAAA-MM-DD.csv`) com proteção contra formula injection.
+- [ ] **RT-048** Cartão editável de "Pitch pessoal (1 minuto sobre mim)" salvo localmente na aba **Estudo → Revisão de Entrevista** para revisão rápida antes das entrevistas.

@@ -116,6 +116,15 @@ const NETWORKING_TEMPLATES = [
     text: 'Olá [Nome], muito obrigado pela conversa de hoje sobre a vaga de [Vaga] na [Empresa]! Gostei bastante dos desafios de qualidade do time e saí ainda mais animado com a oportunidade de contribuir. Qualquer dúvida ou etapa adicional, conte comigo!',
   },
 ];
+const PRE_INTERVIEW_CHECKLIST = [
+  { id: 'pi1', text: 'Testar microfone, fone e conexão de internet' },
+  { id: 'pi2', text: 'Conferir câmera, iluminação e fundo neutro' },
+  { id: 'pi3', text: 'Abrir o link da chamada 5 min antes' },
+  { id: 'pi4', text: 'Deixar CV, GitHub/portfólio e descrição da vaga abertos' },
+  { id: 'pi5', text: 'Escolher 2 casos STAR reais (bug crítico, automação/CI ou API)' },
+  { id: 'pi6', text: 'Separar 3 perguntas para o time (processo de QA, stack, desafios)' },
+  { id: 'pi7', text: 'Água por perto e celular no silencioso' },
+];
 
 const EMAIL_VERSION = 2; // suba quando mudar o DEFAULT_EMAIL (troca o modelo salvo se ele não foi personalizado)
 
@@ -367,6 +376,7 @@ function defaultState() {
     roadmap: DEFAULT_ROADMAP.map((t, i) => ({ id: 'r' + i, text: t, done: false })),
     interviewNotes: {}, // { [questionId]: { note: '', mastered: false } }
     customQuestions: [], // { id, topic, q, a }
+    preInterview: {},  // { [piId]: true }
     settings: { monthlyBills: 0, jobsPerDay: 3, studyWeekMin: 450, threshold: 60, salaryCLT: 0, salaryPJ: 0, phone: '', emailTemplate: DEFAULT_EMAIL, emailV: EMAIL_VERSION, theme: 'system', notifyBlocks: false, soundAlerts: false },
     timer: defaultTimer(),
     roadmapV: ROADMAP_VERSION,
@@ -411,6 +421,7 @@ function normalizeState(saved) {
   if (!st.mood || typeof st.mood !== 'object' || Array.isArray(st.mood)) st.mood = {};
   if (!st.feedHidden || typeof st.feedHidden !== 'object' || Array.isArray(st.feedHidden)) st.feedHidden = {};
   if (!st.interviewNotes || typeof st.interviewNotes !== 'object' || Array.isArray(st.interviewNotes)) st.interviewNotes = {};
+  if (!st.preInterview || typeof st.preInterview !== 'object' || Array.isArray(st.preInterview)) st.preInterview = {};
   st.customQuestions = (Array.isArray(st.customQuestions) ? st.customQuestions : [])
     .filter(q => q && typeof q === 'object' && String(q.q || '').trim())
     .map(q => ({
@@ -507,13 +518,13 @@ function completion(k, state = S) {
   const c = state.checks?.[k] || {};
   return l.filter(b => c[b.id]).length / l.length;
 }
-function streak(refDate = new Date()) {
-  const th = S.settings.threshold / 100;
+function streak(refDate = new Date(), state = S) {
+  const th = num(state?.settings?.threshold || 60) / 100;
   const d = new Date(refDate); d.setHours(0, 0, 0, 0);
-  if (!((completion(dkey(d)) ?? 0) >= th)) d.setDate(d.getDate() - 1); // hoje ainda está em andamento
+  if (!((completion(dkey(d), state) ?? 0) >= th)) d.setDate(d.getDate() - 1); // hoje ainda está em andamento
   let n = 0;
   for (let i = 0; i < 730; i++) {
-    const c = completion(dkey(d));
+    const c = completion(dkey(d), state);
     if (c === null) { d.setDate(d.getDate() - 1); continue; }
     if (c >= th) { n++; d.setDate(d.getDate() - 1); } else break;
   }
@@ -893,18 +904,15 @@ function monthReport(state = S, refDate = new Date()) {
   const mStudy = (state.study || []).filter(s => inMonth(s.date, refDate));
   const studyMinutes = sum(mStudy, 'minutes');
   const year = refDate.getFullYear(), month = refDate.getMonth(), maxDay = refDate.getDate();
-  const prevS = S;
-  S = state;
   const comps = [];
   for (let day = 1; day <= maxDay; day++) {
     const dk = dkey(new Date(year, month, day));
     if (state.checks?.[dk] && Object.keys(state.checks[dk]).length) {
-      const c = completion(dk);
+      const c = completion(dk, state);
       if (c !== null) comps.push(c);
     }
   }
-  const streakCount = streak(refDate);
-  S = prevS;
+  const streakCount = streak(refDate, state);
   const roadmap = state.roadmap || [];
   return {
     monthLabel,
@@ -1139,6 +1147,49 @@ function renderUberMonthlySVG(months, monthlyGoal = 0) {
   </svg>`;
 }
 
+function studyLast6Months(records = [], refDate = new Date()) {
+  const months = [];
+  for (let i = 5; i >= 0; i--) {
+    const d = new Date(refDate.getFullYear(), refDate.getMonth() - i, 1);
+    const y = d.getFullYear(), m = d.getMonth();
+    const key = `${y}-${pad(m + 1)}`;
+    const label = d.toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '');
+    const recs = (records || []).filter(s => {
+      if (!isValidDateKey(s.date)) return false;
+      const sd = parseKey(s.date);
+      return sd.getFullYear() === y && sd.getMonth() === m;
+    });
+    const minutes = recs.reduce((a, s) => a + num(s.minutes), 0);
+    months.push({ key, label: label[0].toUpperCase() + label.slice(1), minutes, sessions: recs.length });
+  }
+  return months;
+}
+
+function renderStudyMonthlySVG(months = [], monthlyGoalMin = 0) {
+  const maxVal = Math.max(monthlyGoalMin || 0, ...months.map(m => m.minutes), 60);
+  const W = 320, H = 128, top = 16, bottom = 22, chartH = H - top - bottom;
+  const colW = W / Math.max(1, months.length);
+  const goalY = monthlyGoalMin > 0 ? (top + chartH - (Math.min(monthlyGoalMin, maxVal) / maxVal) * chartH) : null;
+  const bars = months.map((m, i) => {
+    const x = Math.round(i * colW + 8);
+    const bw = Math.round(colW - 16);
+    const h = Math.max(m.minutes > 0 ? 3 : 0, Math.round((m.minutes / maxVal) * chartH));
+    const y = top + chartH - h;
+    const fill = monthlyGoalMin > 0 && m.minutes >= monthlyGoalMin ? 'var(--ok)' : 'var(--accent)';
+    const valTxt = m.minutes > 0 ? (m.minutes >= 60 ? (m.minutes / 60).toFixed(1).replace('.0', '') + 'h' : m.minutes + 'm') : '';
+    return `<g>
+      <rect x="${x}" y="${y}" width="${bw}" height="${h}" rx="4" fill="${fill}"><title>${m.key}: ${m.minutes} min (${m.sessions} sessões)</title></rect>
+      ${valTxt ? `<text x="${x + bw / 2}" y="${Math.max(11, y - 4)}" text-anchor="middle" font-size="9" fill="var(--muted)">${valTxt}</text>` : ''}
+      <text x="${x + bw / 2}" y="${H - 6}" text-anchor="middle" font-size="10" fill="var(--muted)">${m.label}</text>
+    </g>`;
+  }).join('');
+  return `<svg class="chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Minutos de estudo nos últimos 6 meses">
+    <line x1="4" y1="${top + chartH}" x2="${W - 4}" y2="${top + chartH}" stroke="var(--border)" stroke-width="1"/>
+    ${goalY !== null ? `<line x1="4" y1="${goalY.toFixed(1)}" x2="${W - 4}" y2="${goalY.toFixed(1)}" stroke="var(--warn)" stroke-dasharray="4 3" stroke-width="1"/>` : ''}
+    ${bars}
+  </svg>`;
+}
+
 function allInterviewQuestions(state = S) {
   return [...DEFAULT_INTERVIEW_QA, ...(Array.isArray(state?.customQuestions) ? state.customQuestions : [])];
 }
@@ -1358,9 +1409,11 @@ const views = {
     ${focus.current || focus.next ? (() => {
       const curCat = focus.current ? (CATS[focus.current.cat] || CATS.descanso) : null;
       const nxtCat = focus.next ? (CATS[focus.next.cat] || CATS.descanso) : null;
+      const focusMin = focus.current ? Math.min(180, Math.max(1, focus.remainingMin || 25)) : 0;
       return `
     <div class="card">
-      ${focus.current ? `<div class="small"><b>⏱️ Agora:</b> ${curCat.i} ${esc(focus.current.title)} <span class="muted">(${focus.current.start}–${focus.current.end} · termina em ${formatMinutesShort(focus.remainingMin)})</span></div>` : ''}
+      ${focus.current ? `<div class="row between"><div class="small"><b>⏱️ Agora:</b> ${curCat.i} ${esc(focus.current.title)} <span class="muted">(${focus.current.start}–${focus.current.end} · termina em ${formatMinutesShort(focus.remainingMin)})</span></div>
+        <button type="button" class="btn sm primary" data-action="focusblock" data-v="${focusMin}">⏱️ Focar (${focusMin}m)</button></div>` : ''}
       ${focus.next ? `<div class="${focus.current ? 'muted ' : ''}small" style="${focus.current ? 'margin-top:4px' : ''}"><b>⏭️ Próximo em ${formatMinutesShort(focus.startsInMin)}:</b> ${nxtCat.i} ${esc(focus.next.title)} (${focus.next.start}–${focus.next.end})</div>` : ''}
     </div>`; })() : ''}
 
@@ -1733,6 +1786,10 @@ const views = {
     const masteredCount = allQs.filter(q => S.interviewNotes?.[q.id]?.mastered).length;
     const topics = [...new Set(allQs.map(q => q.topic))];
     const filteredQs = filterInterviewQuestions(allQs, S.interviewNotes, { topic: interviewTopic, onlyPending: interviewPendingOnly });
+    const preDone = PRE_INTERVIEW_CHECKLIST.filter(i => S.preInterview?.[i.id]).length;
+    const study6m = studyLast6Months(S.study);
+    const studyMonthGoal = Math.round(num(S.settings.studyWeekMin) * 52 / 12);
+    const study6mTotal = study6m.reduce((a, m) => a + m.minutes, 0);
     return `
     <div class="chips">
       <button type="button" class="chip ${studySection === 'trilha' ? 'on' : ''}" data-action="studysec" data-v="trilha">📚 Trilha e sessões</button>
@@ -1802,6 +1859,19 @@ const views = {
         </div>`;
       }).join('') || '<p class="muted">Nenhuma pergunta neste filtro. Parabéns pelo domínio! 🎉</p>'}
     </div>
+    <details class="card">
+      <summary>✅ Checklist pré-entrevista (${preDone}/${PRE_INTERVIEW_CHECKLIST.length} prontos)</summary>
+      <div style="margin-top:8px">
+        ${PRE_INTERVIEW_CHECKLIST.map(it => {
+          const ok = Boolean(S.preInterview?.[it.id]);
+          return `<div class="check-item ${ok ? 'done' : ''}">
+            <input type="checkbox" data-change="preiq" data-id="${esc(it.id)}" aria-label="${esc(it.text)}" ${ok ? 'checked' : ''}>
+            <span style="flex:1">${esc(it.text)}</span>
+          </div>`;
+        }).join('')}
+        ${preDone ? `<button type="button" class="btn sm ghost" style="margin-top:6px" data-action="resetpreiq">Resetar checklist</button>` : ''}
+      </div>
+    </details>
     <form class="card" data-form="customq">
       <h2>Adicionar pergunta de entrevista</h2>
       <div class="grid2">
@@ -1820,6 +1890,10 @@ const views = {
       <hr style="border-color:var(--border);margin:12px 0">` : ''}
       <h2>Semana: ${wMin} / ${goal} min</h2>
       <div class="bar"><i style="width:${Math.min(100, wMin / goal * 100)}%"></i></div>
+      <details style="margin-top:12px">
+        <summary class="small">📈 Últimos 6 meses (${formatMinutesShort(study6mTotal)}${studyMonthGoal ? ` · meta ~${formatMinutesShort(studyMonthGoal)}/mês` : ''})</summary>
+        <div class="chart-wrap">${renderStudyMonthlySVG(study6m, studyMonthGoal)}</div>
+      </details>
     </div>
     <div class="card">
       <div class="row between"><h2 style="margin:0">⏱️ Timer de estudo</h2>
@@ -2363,7 +2437,10 @@ function initBrowser() {
         try { localStorage.removeItem('rotina.feed'); } catch { /* ignora */ }
         feed = null;
         render();
-        loadFeed().then(() => showToast('Cache de vagas limpo e recarregado.'));
+        loadFeed().then(res => {
+          if (res?.ok) showToast(`Cache limpo e ${res.total || 0} vaga(s) recarregada(s).`);
+          else showToast('Cache limpo, mas sem conexão para recarregar agora.');
+        });
         return;
       }
       case 'copynet': {
@@ -2389,6 +2466,21 @@ function initBrowser() {
       case 'check': { const c = S.checks[k] = S.checks[k] || {}; c[id] = !c[id]; if (!c[id]) delete c[id]; break; }
       case 'minimal': S.minimal[k] = !S.minimal[k]; if (!S.minimal[k]) delete S.minimal[k]; hojeCat = 'all'; break;
       case 'hojecat': hojeCat = t.dataset.v || 'all'; render(); return;
+      case 'focusblock': {
+        const mins = Math.min(180, Math.max(1, Math.round(num(t.dataset.v)) || 25));
+        S.timer = { targetMin: mins, running: true, startedAt: Date.now(), elapsedSec: 0 };
+        studySection = 'trilha';
+        tab = 'estudo';
+        save(); render(); scrollTo(0, 0);
+        showToast(`Foco de ${mins} min iniciado no Timer!`);
+        return;
+      }
+      case 'resetpreiq': {
+        S.preInterview = {};
+        save(); render();
+        showToast('Checklist pré-entrevista zerado.');
+        return;
+      }
       case 'installapp': {
         if (!installPrompt) return;
         const ev = installPrompt;
@@ -2545,7 +2637,8 @@ function initBrowser() {
         if (isDuplicateJob(S.jobs, candidate) && !confirm('Essa vaga já está em Minhas candidaturas. Registrar novamente?')) {
           S.feedHidden[id] = true; save(); render(); return;
         }
-        S.jobs.push({ id: newId(), date: k, ...candidate, status: 'Enviado', notes: `via ${j.src}` });
+        const tags = parseJobTags((j.skills || []).slice(0, 3));
+        S.jobs.push({ id: newId(), date: k, ...candidate, status: 'Enviado', notes: `via ${j.src}`, tags });
         S.feedHidden[id] = true;
         save(); render();
         showToast('Candidatura registrada!');
@@ -2618,6 +2711,7 @@ function initBrowser() {
     if (ch === 'jobsStatus') { jobsStatus = t.value; const el = $('#jobs-list'); if (el) el.innerHTML = renderMyJobsListHtml(); return; }
     if (ch === 'jobstatus') { const j = S.jobs.find(x => x.id === t.dataset.id); if (j) j.status = t.value; save(); render(); showToast('Status atualizado.'); return; }
     if (ch === 'road') { const r = S.roadmap.find(x => x.id === t.dataset.id); if (r) r.done = t.checked; save(); render(); return; }
+    if (ch === 'preiq') { S.preInterview = S.preInterview || {}; if (t.checked) S.preInterview[t.dataset.id] = true; else delete S.preInterview[t.dataset.id]; save(); render(); return; }
     save();
   });
   document.addEventListener('input', e => {
@@ -2801,6 +2895,7 @@ if (typeof document !== 'undefined') {
     filterFeedJobs, filterMyJobs, parseJobTags, allJobTags, formatMinutesShort, currentAndNextBlock,
     isDuplicateJob, jobFunnel, timerElapsedSec, timerDisplaySec, formatTimer,
     roadmapTag, roadmapByTrack, filterRoadmap, uberLast7Days, renderUberChartSVG, uberLast6Months, renderUberMonthlySVG,
+    studyLast6Months, renderStudyMonthlySVG, PRE_INTERVIEW_CHECKLIST,
     uberGoalPace, bestUberDayOfWeek, exportDiaryMarkdown, storageDiagnostics, NETWORKING_TEMPLATES,
     allInterviewQuestions, filterInterviewQuestions, pickQuickQuiz, DEFAULT_INTERVIEW_QA,
     consistencyLast14, dueBlockNotifications, monthReport, renderMonthlyReportHTML,

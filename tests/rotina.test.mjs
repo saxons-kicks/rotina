@@ -285,9 +285,9 @@ test('vagas.mjs: goodTitle(), isLocationOk(), slugify(), isSafeHttpUrl() e extra
 });
 
 /* ---------- 4. Qualidade PWA, Acessibilidade WCAG AA e Privacidade ---------- */
-test('PWA: sw.js está em rotina-v15, style.css tem @media print e manifest.webmanifest separa purposes', () => {
+test('PWA: sw.js está em rotina-v16, style.css tem @media print e manifest.webmanifest separa purposes', () => {
   const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
-  assert.match(sw, /const VERSION = 'rotina-v15';/);
+  assert.match(sw, /const VERSION = 'rotina-v16';/);
   const css = readFileSync(new URL('../style.css', import.meta.url), 'utf8');
   assert.match(css, /@media print/);
   const manifest = JSON.parse(readFileSync(new URL('../manifest.webmanifest', import.meta.url), 'utf8'));
@@ -1057,4 +1057,101 @@ test('Fase 7.1 (BUG-21): pickNewestFeed() escolhe coleta mais recente sem downgr
   assert.match(els['#toast'].innerHTML, /2 nova\(s\) vaga\(s\)/);
   assert.match(els['#view'].innerHTML, /QA 2/);
   assert.match(els['#view'].innerHTML, /Rodar robô agora/);
+});
+
+/* ---------- 10. Fase 8 — Foco no bloco, 6 meses de estudo, checklist pré-entrevista e BUG-22/23 ---------- */
+test('Fase 8 (RT-042, BUG-22, BUG-23): studyLast6Months(), renderStudyMonthlySVG(), isLocationOk() e monthReport() puro', () => {
+  const ref = new Date(2026, 11, 17);
+  const recs = [
+    { date: '2026-12-10', minutes: 120, topic: 'Playwright' },
+    { date: '2026-12-15', minutes: 60, topic: 'SQL' },
+    { date: '2026-11-20', minutes: 45, topic: 'OWASP' },
+    { date: '2026-07-02', minutes: 90, topic: 'C#' },
+  ];
+  const months = app.studyLast6Months(recs, ref);
+  assert.equal(months.length, 6);
+  assert.equal(months[5].key, '2026-12');
+  assert.equal(months[5].minutes, 180);
+  assert.equal(months[5].sessions, 2);
+  assert.equal(months[4].minutes, 45);
+  assert.equal(months[0].key, '2026-07');
+  const svg = app.renderStudyMonthlySVG(months, 150);
+  assert.match(svg, /^<svg /);
+  assert.match(svg, /3h/);
+  assert.match(svg, /45m/);
+  assert.match(svg, /stroke-dasharray/);
+
+  // BUG-22: isLocationOk limpa espaços antes de testar ^remote$
+  assert.equal(vagas.isLocationOk('  Remote  '), true);
+
+  // BUG-23: monthReport() não altera estado global S e calcula streak isolado
+  const globalSt = app.defaultState();
+  globalSt.checks = {};
+  app.setState(globalSt);
+
+  const otherSt = app.defaultState();
+  otherSt.blocks = [{ id: 'b1', start: '08:00', end: '09:00', cat: 'estudo', title: 'A', days: [0, 1, 2, 3, 4, 5, 6] }];
+  otherSt.checks = { '2026-12-16': { b1: true }, '2026-12-17': { b1: true } };
+  const rep = app.monthReport(otherSt, ref);
+  assert.equal(rep.streakCount, 2);
+  assert.equal(app.getState(), globalSt);
+  assert.equal(app.streak(ref, globalSt), 0);
+});
+
+test('Fase 8 (RT-041, RT-043, BUG-22): focusblock inicia timer, checklist pré-entrevista persiste e clearfeedcache offline avisa', async () => {
+  assert.equal(app.PRE_INTERVIEW_CHECKLIST.length, 7);
+  const code = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+  const store = new Map();
+  const listeners = {};
+  const els = {
+    '#view': { innerHTML: '' },
+    '#title': { textContent: '' },
+    '#clock': { textContent: '' },
+    '#themeBtn': { textContent: '', title: '', setAttribute() {} },
+    '#netBadge': { classList: { toggle() {} } },
+    '#toast': { innerHTML: '', classList: { remove() {}, add() {} } },
+  };
+  const sandbox = {
+    console, Date, Math, JSON, Array, Object, Set, Map, Number, String, Boolean, RegExp, Error, URL, URLSearchParams, Promise,
+    parseFloat, isFinite, encodeURIComponent, setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0,
+    localStorage: { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k) },
+    location: { search: '', pathname: '/', protocol: 'http:', href: 'http://localhost/' },
+    history: { replaceState() {} },
+    navigator: { onLine: false, storage: { persist: () => Promise.resolve() } },
+    window: { addEventListener() {} },
+    matchMedia: () => ({ matches: false, addEventListener() {} }),
+    fetch: () => Promise.reject(new Error('offline')),
+    scrollTo() {},
+    document: {
+      documentElement: { dataset: {} },
+      activeElement: null,
+      querySelector: s => els[s] || null,
+      querySelectorAll: () => [],
+      addEventListener: (ev, fn) => { listeners[ev] = fn; },
+    },
+  };
+  vm.runInNewContext(code, sandbox);
+  const flush = () => new Promise(r => setImmediate(r));
+  await flush();
+
+  // RT-041: atalho focusblock calibra e inicia timer na aba Estudo
+  listeners.click({ target: { closest: () => ({ dataset: { action: 'focusblock', v: '42' } }) } });
+  assert.equal(els['#title'].textContent, 'Estudo');
+  const stAfterFocus = JSON.parse(store.get('rotina.v1'));
+  assert.equal(stAfterFocus.timer.targetMin, 42);
+  assert.equal(stAfterFocus.timer.running, true);
+  assert.match(els['#view'].innerHTML, /Últimos 6 meses/);
+
+  // RT-043: checklist pré-entrevista marca e reseta
+  listeners.click({ target: { closest: () => ({ dataset: { action: 'studysec', v: 'entrevista' } }) } });
+  assert.match(els['#view'].innerHTML, /Checklist pré-entrevista \(0\/7 prontos\)/);
+  listeners.change({ target: { dataset: { change: 'preiq', id: 'pi1' }, checked: true } });
+  assert.match(els['#view'].innerHTML, /Checklist pré-entrevista \(1\/7 prontos\)/);
+  listeners.click({ target: { closest: () => ({ dataset: { action: 'resetpreiq' } }) } });
+  assert.match(els['#view'].innerHTML, /Checklist pré-entrevista \(0\/7 prontos\)/);
+
+  // BUG-22: clearfeedcache offline dá feedback honesto
+  listeners.click({ target: { closest: () => ({ dataset: { action: 'clearfeedcache' } }) } });
+  await flush(); await flush();
+  assert.match(els['#toast'].innerHTML, /sem conexão/);
 });
