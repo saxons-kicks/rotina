@@ -17,12 +17,28 @@
     <h1 id="title">Hoje</h1>
     <div class="top-right">
       <span id="netBadge" class="net-badge hidden" aria-live="polite">Offline</span>
+      <button type="button" id="helpBtn" class="icon" data-action="togglehelp" title="Atalhos de teclado (?)" aria-label="Atalhos de teclado">?</button>
       <button type="button" id="themeBtn" class="icon" data-action="cycletheme" title="Alternar tema" aria-label="Alternar tema">🌙</button>
       <span id="clock"></span>
     </div>
   </header>
   <main id="view" tabindex="-1"></main>
   <section id="printArea" class="print-only" aria-hidden="true"></section>
+  <div id="helpModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="helpTitle" data-action="closehelp">
+    <div class="modal" data-stop="1">
+      <div class="row between" style="margin-bottom:8px">
+        <h2 id="helpTitle" style="margin:0">⌨️ Atalhos de teclado</h2>
+        <button type="button" class="icon" data-action="closehelp" aria-label="Fechar">✕</button>
+      </div>
+      <div class="shortcut-list">
+        <div class="row between"><span>Trocar de aba (Hoje → Eu)</span><span><kbd>1</kbd>–<kbd>6</kbd></span></div>
+        <div class="row between"><span>Buscar vagas encontradas</span><kbd>/</kbd></div>
+        <div class="row between"><span>Alternar tema (auto/escuro/claro)</span><kbd>t</kbd></div>
+        <div class="row between"><span>Abrir/fechar esta ajuda</span><kbd>?</kbd></div>
+        <div class="row between"><span>Fechar ajuda ou cancelar edição</span><kbd>Esc</kbd></div>
+      </div>
+    </div>
+  </div>
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
   <nav class="tabs" aria-label="Navegação principal">
     <button type="button" data-tab="hoje" class="active" aria-current="page"><span aria-hidden="true">☀️</span>Hoje</button>

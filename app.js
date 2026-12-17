@@ -95,6 +95,23 @@ const DEFAULT_INTERVIEW_QA = [
   { id: 'iq18', topic: 'IA & CI/CD', q: 'Como você usa IA no dia a dia de QA sem abrir mão de rigor?', a: 'Acelerar geração de massa, revisão de critérios de aceite e rascunhos de automação/scripts, mas sempre revisando código, rodando oráculos determinísticos e verificando comportamento real.' },
 ];
 const WEBMAIL_DOMAINS = /^(gmail|googlemail|outlook|hotmail|live|msn|yahoo|ymail|icloud|me|uol|bol|terra|ig|globo|globomail|proton|protonmail|zoho|aol|gmx|mail)$/i;
+const NETWORKING_TEMPLATES = [
+  {
+    id: 'net1',
+    title: 'Pedido de indicação (ex-colega / contato)',
+    text: 'Olá [Nome], tudo bem? Vi que está aberta a vaga de [Vaga] aí na [Empresa] e bate muito com minha experiência de +4 anos em QA (web, mobile, APIs REST, C#/Selenium, Cypress e SQL). Você consegue me indicar internamente ou me dizer quem está conduzindo o processo? Se puder, te mando meu CV agora. Muito obrigado!',
+  },
+  {
+    id: 'net2',
+    title: 'Abordagem de recrutador após candidatura',
+    text: 'Olá [Nome], tudo bem? Acabei de me candidatar para a vaga de [Vaga] na [Empresa]. Tenho +4 anos em QA com automação (C#/Selenium, Cypress), testes de API (Postman/Rest Assured), SQL Server e CI/CD no Azure DevOps, com disponibilidade imediata. Fico à disposição para conversarmos!',
+  },
+  {
+    id: 'net3',
+    title: 'Agradecimento pós-entrevista',
+    text: 'Olá [Nome], muito obrigado pela conversa de hoje sobre a vaga de [Vaga] na [Empresa]! Gostei bastante dos desafios de qualidade do time e saí ainda mais animado com a oportunidade de contribuir. Qualquer dúvida ou etapa adicional, conte comigo!',
+  },
+];
 
 const EMAIL_VERSION = 2; // suba quando mudar o DEFAULT_EMAIL (troca o modelo salvo se ele não foi personalizado)
 
@@ -787,11 +804,100 @@ function findBlockOverlaps(blocks = [], dow) {
     })
     .sort((a, b) => a.s - b.s || a.e - b.e);
   const overlaps = [];
-  for (let i = 0; i < dayBlocks.length - 1; i++) {
-    const a = dayBlocks[i], b = dayBlocks[i + 1];
-    if (b.s < a.e) overlaps.push([a, b]);
+  if (dayBlocks.length < 2) return overlaps;
+  let active = dayBlocks[0];
+  for (let i = 1; i < dayBlocks.length; i++) {
+    const cur = dayBlocks[i];
+    if (cur.s < active.e) overlaps.push([active, cur]);
+    if (cur.e > active.e) active = cur;
   }
   return overlaps;
+}
+
+function uberGoalPace(records = [], monthlyBills = 0, refDate = new Date()) {
+  const goalMonth = nonNeg(monthlyBills);
+  const goalWeek = goalMonth * 12 / 52;
+  const todayKey = dkey(refDate);
+  const workedToday = records.some(u => u.date === todayKey);
+  const ws = weekStart(refDate);
+  const sumNet = arr => arr.reduce((a, u) => a + num(u.gross) - num(u.costs), 0);
+  const weekNet = sumNet(records.filter(u => inWeek(u.date, ws)));
+  const monthNet = sumNet(records.filter(u => inMonth(u.date, refDate)));
+
+  const lastDay = new Date(refDate.getFullYear(), refDate.getMonth() + 1, 0).getDate();
+  const daysLeftInMonth = Math.max(1, lastDay - refDate.getDate() + (workedToday ? 0 : 1));
+  const dow = refDate.getDay();
+  const daysUntilSun = dow === 0 ? 0 : 7 - dow;
+  const daysLeftInWeek = Math.max(1, daysUntilSun + (workedToday ? 0 : 1));
+
+  const monthRemaining = Math.max(0, goalMonth - monthNet);
+  const weekRemaining = Math.max(0, goalWeek - weekNet);
+  return {
+    goalMonth,
+    monthNet,
+    monthRemaining,
+    daysLeftInMonth,
+    dailyTargetMonth: goalMonth ? monthRemaining / daysLeftInMonth : 0,
+    goalWeek,
+    weekNet,
+    weekRemaining,
+    daysLeftInWeek,
+    dailyTargetWeek: goalWeek ? weekRemaining / daysLeftInWeek : 0,
+  };
+}
+
+function bestUberDayOfWeek(records = []) {
+  if (!Array.isArray(records) || records.length < 3) return null;
+  const buckets = Array.from({ length: 7 }, (_, dow) => ({ dow, total: 0, n: 0 }));
+  for (const u of records) {
+    if (!isValidDateKey(u.date)) continue;
+    const dow = parseKey(u.date).getDay();
+    buckets[dow].total += num(u.gross) - num(u.costs);
+    buckets[dow].n++;
+  }
+  const ranked = buckets
+    .filter(b => b.n > 0)
+    .map(b => ({ dow: b.dow, label: DAYS_LONG[b.dow], avgNet: b.total / b.n, n: b.n }))
+    .sort((a, b) => b.avgNet - a.avgNet || b.n - a.n);
+  return ranked[0] || null;
+}
+
+function exportDiaryMarkdown(mood = {}, refDate = new Date()) {
+  const entries = Object.entries(mood || {})
+    .filter(([k, v]) => isValidDateKey(k) && v && (v.score != null || v.win?.trim() || v.grat?.trim()))
+    .sort(([a], [b]) => b.localeCompare(a));
+  const lines = [`# Diário — Rotina`, ``, `Exportado em ${refDate.toLocaleDateString('pt-BR')} · ${entries.length} registro(s).`, ``];
+  if (!entries.length) {
+    lines.push('_Nenhum registro de diário ainda._');
+    return lines.join('\n');
+  }
+  for (const [k, v] of entries) {
+    const dt = parseKey(k).toLocaleDateString('pt-BR');
+    const emoji = v.score != null && MOODS[v.score] ? ` ${MOODS[v.score]}` : '';
+    lines.push(`## ${dt}${emoji}`);
+    if (v.win?.trim()) lines.push(`- **Vitória:** ${v.win.trim()}`);
+    if (v.grat?.trim()) lines.push(`- **Gratidão:** ${v.grat.trim()}`);
+    lines.push('');
+  }
+  return lines.join('\n');
+}
+
+function storageDiagnostics(state = S, rawBytes = 0, feedBytes = 0) {
+  const kbUsed = +(Math.max(0, rawBytes) / 1024).toFixed(1);
+  const feedKb = +(Math.max(0, feedBytes) / 1024).toFixed(1);
+  return {
+    kbUsed,
+    feedKb,
+    counts: {
+      blocks: Array.isArray(state?.blocks) ? state.blocks.length : 0,
+      profiles: state?.profiles ? Object.keys(state.profiles).length : 0,
+      checks: state?.checks ? Object.keys(state.checks).length : 0,
+      jobs: Array.isArray(state?.jobs) ? state.jobs.length : 0,
+      uber: Array.isArray(state?.uber) ? state.uber.length : 0,
+      study: Array.isArray(state?.study) ? state.study.length : 0,
+      customQuestions: Array.isArray(state?.customQuestions) ? state.customQuestions.length : 0,
+    },
+  };
 }
 
 function serializeRoutineProfile(name, blocks) {
@@ -1300,6 +1406,15 @@ const views = {
       </div>` : ''}
       <div id="jobs-list">${renderMyJobsListHtml()}</div>
     </div>
+    <details class="card">
+      <summary>💬 Mensagens prontas para LinkedIn (copia e cola manual)</summary>
+      <p class="muted small" style="margin-top:8px">Envio sempre manual para manter sua conta segura. Copie e ajuste [Nome], [Vaga] e [Empresa].</p>
+      ${NETWORKING_TEMPLATES.map(nt => `
+      <div class="item">
+        <div class="row between"><b>${esc(nt.title)}</b><button type="button" class="btn sm" data-action="copynet" data-id="${esc(nt.id)}">Copiar</button></div>
+        <div class="muted small" style="margin-top:4px">${esc(nt.text)}</div>
+      </div>`).join('')}
+    </details>
     <div class="card">
       <h2>Onde procurar</h2>
       <div class="muted small">LinkedIn Vagas (filtro “remoto” + “últimas 24h”) · Gupy · ProgramaThor · Remotar · Glassdoor · Indeed · Wellfound · grupos de QA no Telegram/Discord · ex-colegas do IAtec e da GFT (mande mensagem direta pedindo indicação).</div>
@@ -1314,6 +1429,8 @@ const views = {
     const mo = S.uber.filter(u => inMonth(u.date));
     const mNet = sum(mo, 'gross') - sum(mo, 'costs'), mH = sum(mo, 'hours'), mKm = sum(mo, 'km');
     const goal = weeklyGoal(), pct = goal ? Math.max(0, Math.min(1, wNet / goal)) : 0;
+    const pace = uberGoalPace(S.uber, S.settings.monthlyBills);
+    const bestDay = bestUberDayOfWeek(S.uber);
     const days7 = uberLast7Days(S.uber);
     const sorted = [...S.uber].sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
     const list = showAllUber ? sorted : sorted.slice(0, 30);
@@ -1333,6 +1450,8 @@ const views = {
         <div class="muted small" style="margin-top:4px">${wNet >= goal ? 'Meta da semana batida! 🎉' : `Faltam ${money(goal - wNet)}`}</div>`
         : '<p class="muted small">Defina o total das contas do mês na aba <b>Eu</b> para ver sua meta semanal.</p>'}
       <div class="muted small" style="margin-top:8px">Mês atual: <b>${money(mNet)}</b> líquido${num(S.settings.monthlyBills) ? ` de ${money(S.settings.monthlyBills)} em contas` : ''}${mH ? ` · ${money(mNet / mH)}/h` : ''}${mKm ? ` · ${money(mNet / mKm)}/km` : ''}.</div>
+      ${pace.goalMonth ? `<div class="muted small" style="margin-top:4px">Ritmo para fechar as contas: ${pace.monthRemaining > 0 ? `<b>${money(pace.dailyTargetMonth)}/dia</b> nos próximos ${pace.daysLeftInMonth} dia(s) do mês` : '<b>Contas do mês cobertas! 🎉</b>'}${pace.weekRemaining > 0 ? ` · <b>${money(pace.dailyTargetWeek)}/dia</b> na semana` : ''}.</div>` : ''}
+      ${bestDay ? `<div class="muted small" style="margin-top:4px">📈 Melhor dia no seu histórico: <b>${esc(bestDay.label)}</b> (média ${money(bestDay.avgNet)} em ${bestDay.n} dia(s)).</div>` : ''}
       <div class="row between" style="margin-top:12px">
         <h3 style="margin:0">${uberChartMode === '6m' ? 'Últimos 6 meses (líquido e R$/h)' : 'Últimos 7 dias (líquido)'}</h3>
         <div class="row">
@@ -1515,6 +1634,9 @@ const views = {
       .slice(0, 7);
     const bk = daysSinceBackup();
     const theme = S.settings.theme || 'system';
+    const rawStateLen = typeof localStorage !== 'undefined' ? (localStorage.getItem(KEY) || '').length : 0;
+    const rawFeedLen = typeof localStorage !== 'undefined' ? (localStorage.getItem('rotina.feed') || '').length : 0;
+    const diag = storageDiagnostics(S, rawStateLen, rawFeedLen);
     return `
     <div class="card">
       <h2>Diário de hoje</h2>
@@ -1575,10 +1697,21 @@ const views = {
         <button class="btn" data-action="export">Exportar backup</button>
         <button class="btn" data-action="import">Importar backup</button>
       </div>
-      <button class="btn full" style="margin-top:8px" data-action="printreport">🖨️ Relatório do mês (PDF)</button>
+      <div class="grid2" style="margin-top:8px">
+        <button class="btn" data-action="printreport">🖨️ Relatório (PDF)</button>
+        <button class="btn" data-action="exportdiary">📝 Diário (.md)</button>
+      </div>
       <input type="file" id="importFile" accept="application/json,.json" class="hidden">
     </div>
-    <p class="muted small" style="text-align:center">Rotina · funciona offline · atalhos 1–6 e / · feito para recomeçar 💪</p>`;
+    <details class="card">
+      <summary>🛠️ Diagnóstico e armazenamento (${diag.kbUsed} KB)</summary>
+      <div class="muted small" style="margin-top:8px">
+        Dados pessoais: <b>${diag.kbUsed} KB</b> · Cache de vagas: <b>${diag.feedKb} KB</b><br>
+        Registros: ${diag.counts.profiles} perfis · ${diag.counts.blocks} blocos · ${diag.counts.checks} dias marcados · ${diag.counts.jobs} candidaturas · ${diag.counts.uber} dias de Uber · ${diag.counts.study} sessões de estudo.
+      </div>
+      <button type="button" class="btn sm ghost" style="margin-top:8px" data-action="clearfeedcache">Limpar cache de vagas e recarregar</button>
+    </details>
+    <p class="muted small" style="text-align:center">Rotina · funciona offline · atalhos 1–6, /, t, ? · feito para recomeçar 💪</p>`;
   },
 };
 
@@ -1744,6 +1877,16 @@ function importProfileFile(file) {
   };
   r.readAsText(file);
 }
+function toggleHelpModal(force) {
+  const m = $('#helpModal');
+  if (!m) return;
+  const open = typeof force === 'boolean' ? force : m.classList.contains('hidden');
+  m.classList.toggle('hidden', !open);
+}
+function exportDiaryFile() {
+  download(`rotina-diario-${dkey()}.md`, exportDiaryMarkdown(S.mood), 'text/markdown;charset=utf-8');
+  showToast('Diário exportado em Markdown.');
+}
 function exportBackup() {
   S.lastBackup = new Date().toISOString(); save();
   download(`rotina-backup-${dkey()}.json`, JSON.stringify(S, null, 1), 'application/json');
@@ -1797,6 +1940,16 @@ function initBrowser() {
   }
 
   document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      const m = $('#helpModal');
+      if (m && !m.classList.contains('hidden')) { toggleHelpModal(false); return; }
+      if (editing || editingJob || editingUber || editingStudy) {
+        editing = null; editingJob = null; editingUber = null; editingStudy = null;
+        render(); showToast('Edição cancelada.');
+        return;
+      }
+      return;
+    }
     const tag = e.target?.tagName || '';
     const inField = ['INPUT', 'TEXTAREA', 'SELECT'].includes(tag) || e.target?.isContentEditable;
     if (!inField && !e.ctrlKey && !e.metaKey && !e.altKey) {
@@ -1814,6 +1967,20 @@ function initBrowser() {
         $('[data-filter="feedQuery"]')?.focus();
         return;
       }
+      if (e.key === '?') {
+        e.preventDefault();
+        toggleHelpModal();
+        return;
+      }
+      if (e.key === 't' || e.key === 'T') {
+        const order = ['system', 'dark', 'light'];
+        const next = order[(order.indexOf(S.settings.theme || 'system') + 1) % order.length];
+        S.settings.theme = next;
+        save(); applyTheme();
+        showToast(next === 'system' ? 'Tema: automático' : next === 'light' ? 'Tema: claro' : 'Tema: escuro');
+        if (tab === 'eu') render();
+        return;
+      }
     }
     if (e.key !== 'Enter' && e.key !== ' ') return;
     const t = e.target.closest('[role="button"]');
@@ -1823,6 +1990,7 @@ function initBrowser() {
   });
 
   document.addEventListener('click', e => {
+    if (e.target.closest('[data-stop]') && !e.target.closest('[data-action],[data-tab]')) return;
     const t = e.target.closest('[data-tab],[data-action]'); if (!t) return;
     if (t.dataset.tab) {
       tab = t.dataset.tab; editing = null; editingJob = null; editingUber = null; editingStudy = null;
@@ -1896,6 +2064,21 @@ function initBrowser() {
         if (S.settings.soundAlerts) playChime();
         save(); render();
         showToast(S.settings.soundAlerts ? 'Som de alerta ligado.' : 'Som de alerta desligado.');
+        return;
+      }
+      case 'togglehelp': toggleHelpModal(); return;
+      case 'closehelp': toggleHelpModal(false); return;
+      case 'exportdiary': exportDiaryFile(); return;
+      case 'clearfeedcache': {
+        try { localStorage.removeItem('rotina.feed'); } catch { /* ignora */ }
+        feed = null;
+        render();
+        loadFeed().then(() => showToast('Cache de vagas limpo e recarregado.'));
+        return;
+      }
+      case 'copynet': {
+        const tpl = NETWORKING_TEMPLATES.find(n => n.id === id);
+        if (tpl) copyText(tpl.text);
         return;
       }
       case 'printreport': printMonthlyReport(); return;
@@ -2034,6 +2217,7 @@ function initBrowser() {
         const j = (feed?.jobs || []).find(x => x.id === id);
         if (!j?.applyEmail) return;
         mailDraft = buildMail(`${j.title}\n${j.applyEmail}${j.askSalary ? '\npretensão' : ''}`);
+        if (j.company) mailDraft.company = j.company;
         mailDraft.feedId = j.id;
         render();
         $('#mail-card')?.scrollIntoView({ behavior: 'smooth' });
@@ -2256,6 +2440,7 @@ if (typeof document !== 'undefined') {
     formatPretensao, cleanJobTitle, buildMail, exportICSContent, pruneFeedHidden,
     filterFeedJobs, filterMyJobs, isDuplicateJob, jobFunnel, timerElapsedSec, timerDisplaySec, formatTimer,
     roadmapTag, roadmapByTrack, filterRoadmap, uberLast7Days, renderUberChartSVG, uberLast6Months, renderUberMonthlySVG,
+    uberGoalPace, bestUberDayOfWeek, exportDiaryMarkdown, storageDiagnostics, NETWORKING_TEMPLATES,
     allInterviewQuestions, filterInterviewQuestions, DEFAULT_INTERVIEW_QA,
     consistencyLast14, dueBlockNotifications, monthReport, renderMonthlyReportHTML,
     csvCell, toCSV, summarizeBackup, resolveTheme,

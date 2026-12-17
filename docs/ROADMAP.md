@@ -39,9 +39,17 @@ Este documento concentra as correções concluídas e o backlog priorizado do **
 - [x] **RT-025** Correções e robustez: impedir domínios de webmail (`gmail`, `outlook`, `hotmail`, `yahoo`, `icloud`, etc.) como nome da empresa em `buildMail()`, `streak(refDate)` determinístico, proteção contra duplicação acidental ao clicar `Me candidatei`, extração de empresa em títulos do `qa-brasil` (`@ Empresa` / `| Empresa`), `EMAIL_IGNORE` reforçado e resumo de fontes (`feed.stats`) na aba **Vagas**.
 - [x] **RT-026** Suíte de testes expandida (`tests/rotina.test.mjs`) com regressões da Fase 4 e checagem de auditoria estática de segurança (`eval`, `new Function`, protocolos inseguros, privacidade) (inspiração: `analysis-tools-dev/static-analysis`).
 
+### Fase 5 — Ritmo diário do Uber, diário Markdown, atalhos/ajuda, networking manual e diagnóstico (`rotina-v12`)
+- [x] **RT-027** Calculadora dinâmica de ritmo diário na aba **Uber** (`uberGoalPace()` + `bestUberDayOfWeek()`): quanto falta na semana e no mês dividido pelos dias restantes + destaque do melhor dia da semana pelo histórico líquido (inspiração: `OpenBB`, `metabase/metabase`).
+- [x] **RT-028** Exportação do diário (humor, vitórias e gratidão) em **Markdown (`.md`)** na aba **Eu** para arquivamento pessoal fora do navegador (inspiração: `laurent22/joplin`).
+- [x] **RT-029** Modal acessível de atalhos de teclado (`?` para abrir/fechar, `Escape` para fechar modal ou cancelar qualquer formulário em edição, `t` para alternar tema) (inspiração: `excalidraw/excalidraw`, `flawless-ui-ux`).
+- [x] **RT-030** Painel de **Diagnóstico local** na aba **Eu** (`storageDiagnostics()`): uso aproximado do `localStorage` em KB, contagem de registros e limpeza isolada do cache do feed sem afetar dados pessoais.
+- [x] **RT-031** Cartão recolhível de **mensagens manuais de networking para LinkedIn** na aba **Vagas** (pedido de indicação, abordagem de recrutador e agradecimento pós-entrevista — 100% copia-e-cola, zero envio automático; inspiração: `sergebulaev/linkedin-skills`).
+- [x] **RT-032** Corrigir bugs encontrados na Fase 5 (`BUG-15`: sobreposições aninhadas em `findBlockOverlaps()`; `BUG-16`: `feedmail` preservando `j.company` quando o e-mail é webmail) + expandir suíte de testes (`tests/rotina.test.mjs`) e subir Service Worker para `rotina-v12`.
+
 ## Next
 
 - [ ] **RT-015** Adicionar suíte E2E opcional com Playwright (`microsoft/playwright`) para validar fluxos interativos em viewport mobile (`390x844`) e desktop (`1280x800`) no CI.
-- [ ] **RT-027** Adicionar calculadora de metas diárias do Uber (quantos dias faltam na semana/mês e meta diária dinâmica para fechar as contas do mês).
-- [ ] **RT-028** Permitir exportar o diário de humor/vitórias/gratidão em Markdown (`.md`) na aba **Eu** para arquivamento pessoal fora do navegador.
-- [ ] **RT-029** Adicionar suporte a atalhos de teclado adicionais (`?` para modal/cartão de ajuda com lista de atalhos e `Escape` para fechar formulários de edição abertos).
+- [ ] **RT-033** Adicionar modo "Revisão Rápida (5 min)" nos flashcards de entrevista sorteando 5 perguntas ainda não dominadas com placar ao final.
+- [ ] **RT-034** Adicionar filtro por categoria na aba **Hoje** (ex.: mostrar só trabalho/vagas ou todos os blocos) sem alterar o cálculo da meta do dia.
+- [ ] **RT-035** Adicionar histórico comparativo de semanas anteriores (últimas 4 semanas) na Revisão da Semana de domingo.

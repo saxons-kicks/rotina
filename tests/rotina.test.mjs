@@ -285,9 +285,9 @@ test('vagas.mjs: goodTitle(), isLocationOk(), slugify(), isSafeHttpUrl() e extra
 });
 
 /* ---------- 4. Qualidade PWA, Acessibilidade WCAG AA e Privacidade ---------- */
-test('PWA: sw.js está em rotina-v11, style.css tem @media print e manifest.webmanifest separa purposes', () => {
+test('PWA: sw.js está em rotina-v12, style.css tem @media print e manifest.webmanifest separa purposes', () => {
   const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
-  assert.match(sw, /const VERSION = 'rotina-v11';/);
+  assert.match(sw, /const VERSION = 'rotina-v12';/);
   const css = readFileSync(new URL('../style.css', import.meta.url), 'utf8');
   assert.match(css, /@media print/);
   const manifest = JSON.parse(readFileSync(new URL('../manifest.webmanifest', import.meta.url), 'utf8'));
@@ -470,6 +470,7 @@ test('DOM simulado: todas as 6 abas, alternância de tema e fluxos interativos r
     '#themeBtn': { textContent: '', title: '', setAttribute() {} },
     '#netBadge': { hidden: true, classList: { toggle(cls, force) { this.hidden = force; } } },
     '#printArea': { innerHTML: '' },
+    '#helpModal': (() => { let h = true; return { classList: { contains() { return h; }, toggle(cls, force) { h = Boolean(force); } } }; })(),
     '#toast': { innerHTML: '', classList: { remove() {}, add() {} } },
     'meta[name="theme-color"]': { content: '', setAttribute(k, v) { this[k] = v; } },
   };
@@ -505,7 +506,9 @@ test('DOM simulado: todas as 6 abas, alternância de tema e fluxos interativos r
     listeners.click({ target: { closest: () => ({ dataset: { tab: t } }) } });
     assert.ok(els['#view'].innerHTML.length > 200, `Render vazio na aba ${t}`);
   }
-  assert.match(els['#view'].innerHTML, /Relatório do mês/);
+  assert.match(els['#view'].innerHTML, /Relatório \(PDF\)/);
+  assert.match(els['#view'].innerHTML, /Diário \(\.md\)/);
+  assert.match(els['#view'].innerHTML, /Diagnóstico e armazenamento/);
 
   // Relatório PDF preenche #printArea e chama window.print()
   listeners.click({ target: { closest: () => ({ dataset: { action: 'printreport' } }) } });
@@ -550,6 +553,15 @@ test('DOM simulado: todas as 6 abas, alternância de tema e fluxos interativos r
   assert.match(els['#view'].innerHTML, /Flashcards QA/);
   listeners.click({ target: { closest: () => ({ dataset: { action: 'iqreveal', id: 'iq1' } }) } });
   assert.match(els['#view'].innerHTML, /off-by-one/);
+
+  // Fase 5: atalhos '?', 'Escape' e 't'
+  assert.equal(els['#helpModal'].classList.contains(), true);
+  listeners.keydown({ key: '?', target: { tagName: 'BODY' }, preventDefault() {} });
+  assert.equal(els['#helpModal'].classList.contains(), false);
+  listeners.keydown({ key: 'Escape', target: { tagName: 'BODY' }, preventDefault() {} });
+  assert.equal(els['#helpModal'].classList.contains(), true);
+  listeners.keydown({ key: 't', target: { tagName: 'BODY' }, preventDefault() {} });
+  assert.ok(['dark', 'light'].includes(sandbox.document.documentElement.dataset.theme));
 });
 
 /* ---------- 6. Fase 4 — Flashcards, 6 meses, perfis portáteis e static analysis ---------- */
@@ -627,4 +639,54 @@ test('Fase 4 (RT-026): auditoria estática de segurança bloqueia eval, new Func
     assert.ok(!/\bnew\s+Function\s*\(/.test(src), `Uso proibido de new Function() em ${rel}`);
     assert.ok(!/document\.write\s*\(/.test(src), `Uso proibido de document.write() em ${rel}`);
   }
+});
+
+/* ---------- 7. Fase 5 — Ritmo Uber, diário MD, diagnóstico e BUG-15 ---------- */
+test('Fase 5 (BUG-15): findBlockOverlaps() detecta sobreposições aninhadas com 3+ blocos', () => {
+  const overlaps = app.findBlockOverlaps([
+    { id: 'longo', start: '08:00', end: '12:00', title: 'Longo', days: [1] },
+    { id: 'c1', start: '09:00', end: '10:00', title: 'Curto 1', days: [1] },
+    { id: 'c2', start: '10:30', end: '11:30', title: 'Curto 2', days: [1] },
+  ], 1);
+  assert.equal(overlaps.length, 2);
+  assert.equal(overlaps[0][0].id, 'longo');
+  assert.equal(overlaps[0][1].id, 'c1');
+  assert.equal(overlaps[1][0].id, 'longo');
+  assert.equal(overlaps[1][1].id, 'c2');
+});
+
+test('Fase 5 (RT-027): uberGoalPace() e bestUberDayOfWeek() calculam meta diária e melhor dia', () => {
+  const ref = new Date(2026, 11, 22); // Terça 22/12/2026 (faltam 10 dias incl. hoje)
+  const recs = [
+    { date: '2026-12-05', hours: 8, gross: 400, costs: 80 }, // sábado (320)
+    { date: '2026-12-12', hours: 8, gross: 420, costs: 80 }, // sábado (340)
+    { date: '2026-12-14', hours: 6, gross: 200, costs: 60 }, // segunda (140)
+  ];
+  const pace = app.uberGoalPace(recs, 2800, ref);
+  assert.equal(pace.monthNet, 800);
+  assert.equal(pace.monthRemaining, 2000);
+  assert.equal(pace.daysLeftInMonth, 10);
+  assert.equal(pace.dailyTargetMonth, 200);
+
+  const best = app.bestUberDayOfWeek(recs);
+  assert.equal(best.dow, 6);
+  assert.equal(best.avgNet, 330);
+  assert.equal(best.n, 2);
+});
+
+test('Fase 5 (RT-028, RT-030, RT-031): exportDiaryMarkdown(), storageDiagnostics() e NETWORKING_TEMPLATES', () => {
+  const md = app.exportDiaryMarkdown({
+    '2026-12-16': { score: 3, win: 'Enviei 4 currículos', grat: 'Saúde da família' },
+    '2026-12-17': { score: 4, win: 'Entrevista marcada', grat: '' },
+  }, new Date(2026, 11, 17));
+  assert.match(md, /^# Diário — Rotina/);
+  assert.match(md, /## 17\/12\/2026 😄/);
+  assert.match(md, /- \*\*Vitória:\*\* Entrevista marcada/);
+  assert.match(md, /- \*\*Gratidão:\*\* Saúde da família/);
+
+  const diag = app.storageDiagnostics(app.defaultState(), 4096, 2048);
+  assert.equal(diag.kbUsed, 4);
+  assert.equal(diag.feedKb, 2);
+  assert.equal(diag.counts.profiles, 3);
+  assert.ok(Array.isArray(app.NETWORKING_TEMPLATES) && app.NETWORKING_TEMPLATES.length >= 3);
 });
