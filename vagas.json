@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-12-17T18:07:48.111Z",
+ "updatedAt": "2026-12-18T00:07:37.365Z",
  "stats": {
   "total": 54,
   "highFit": 22,
@@ -8,8 +8,8 @@
   "sourcesFailed": 0
  },
  "sources": [
-  "gupy: 42",
-  "himalayas: 5",
+  "gupy: 40",
+  "himalayas: 4",
   "remotive: 0",
   "jobicy: 0",
   "inhire: 19",
@@ -1066,7 +1066,7 @@
    "applyEmail": "alejandro.puerta@proativarh.com.br",
    "askSalary": true,
    "firstSeen": "2026-12-17T18:07:48.111Z",
-   "notified": false
+   "notified": true
   },
   {
    "id": "inh-c7acec06-2d3f-42d2-b797-77e22647335d",
