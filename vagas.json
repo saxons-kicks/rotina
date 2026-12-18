@@ -1,95 +1,101 @@
 {
- "updatedAt": "2026-12-18T00:07:37.365Z",
+ "updatedAt": "2026-12-18T17:55:59.832Z",
  "stats": {
-  "total": 54,
+  "total": 56,
   "highFit": 22,
   "withEmail": 1,
   "sourcesOk": 6,
   "sourcesFailed": 0
  },
  "sources": [
-  "gupy: 40",
+  "gupy: 42",
   "himalayas: 4",
   "remotive: 0",
   "jobicy: 0",
-  "inhire: 19",
+  "inhire: 20",
   "qabrasil: 1"
  ],
  "market": [
   {
    "name": "IA / LLM",
    "n": 23,
-   "pct": 43,
+   "pct": 41,
    "mine": true
   },
   {
    "name": "Selenium",
    "n": 22,
-   "pct": 41,
+   "pct": 39,
    "mine": true
   },
   {
    "name": "Mobile",
    "n": 21,
-   "pct": 39,
+   "pct": 38,
    "mine": true
   },
   {
    "name": "Playwright",
-   "n": 19,
-   "pct": 35,
+   "n": 20,
+   "pct": 36,
    "mine": false
   },
   {
    "name": "Postman",
    "n": 19,
-   "pct": 35,
+   "pct": 34,
    "mine": true
   },
   {
    "name": "SQL",
    "n": 18,
-   "pct": 33,
+   "pct": 32,
+   "mine": true
+  },
+  {
+   "name": "Cypress",
+   "n": 15,
+   "pct": 27,
    "mine": true
   },
   {
    "name": "BDD/Cucumber",
    "n": 15,
-   "pct": 28,
+   "pct": 27,
    "mine": true
   },
   {
-   "name": "Cypress",
-   "n": 14,
-   "pct": 26,
+   "name": "JavaScript",
+   "n": 13,
+   "pct": 23,
    "mine": true
   },
   {
    "name": "Python",
    "n": 13,
-   "pct": 24,
+   "pct": 23,
    "mine": false
   },
   {
    "name": "Inglês",
    "n": 13,
-   "pct": 24,
+   "pct": 23,
    "mine": false
-  },
-  {
-   "name": "JavaScript",
-   "n": 12,
-   "pct": 22,
-   "mine": true
   },
   {
    "name": "Azure DevOps",
    "n": 12,
-   "pct": 22,
+   "pct": 21,
    "mine": true
   },
   {
    "name": "k6",
+   "n": 11,
+   "pct": 20,
+   "mine": false
+  },
+  {
+   "name": "TypeScript",
    "n": 11,
    "pct": 20,
    "mine": false
@@ -103,32 +109,26 @@
   {
    "name": "Appium",
    "n": 10,
-   "pct": 19,
+   "pct": 18,
    "mine": true
   },
   {
    "name": "Rest Assured",
    "n": 10,
-   "pct": 19,
+   "pct": 18,
    "mine": true
   },
   {
    "name": "JMeter",
    "n": 10,
-   "pct": 19,
+   "pct": 18,
    "mine": true
   },
   {
    "name": "Java",
    "n": 10,
-   "pct": 19,
+   "pct": 18,
    "mine": true
-  },
-  {
-   "name": "TypeScript",
-   "n": 10,
-   "pct": 19,
-   "mine": false
   },
   {
    "name": "GitHub Actions",
@@ -157,7 +157,7 @@
   {
    "name": "Docker",
    "n": 3,
-   "pct": 6,
+   "pct": 5,
    "mine": true
   },
   {
@@ -1160,6 +1160,32 @@
    "notified": true
   },
   {
+   "id": "inh-b709de5e-c8eb-4fec-abb3-3d27eebb6713",
+   "src": "InHire",
+   "title": "QA Automation Sênior — Salesforce - Remota",
+   "company": "Brivia",
+   "url": "https://brivia.inhire.app/vagas/b709de5e-c8eb-4fec-abb3-3d27eebb6713/qa-automation-senior-salesforce-remota",
+   "location": "Remoto (Brasil)",
+   "published": "2026-12-18T17:09:24.598Z",
+   "contract": "PJ",
+   "score": 7,
+   "skills": [
+    "Cypress",
+    "API",
+    "Playwright",
+    "CI/CD"
+   ],
+   "level": "Sênior",
+   "tech": [
+    "Playwright",
+    "Cypress",
+    "JavaScript",
+    "TypeScript"
+   ],
+   "firstSeen": "2026-12-18T17:55:59.832Z",
+   "notified": false
+  },
+  {
    "id": "gupy-13000189",
    "src": "Gupy",
    "title": "Analista Testes Pleno",
@@ -1684,6 +1710,22 @@
    "tech": [],
    "firstSeen": "2026-12-07T18:28:32.405Z",
    "notified": true
+  },
+  {
+   "id": "gupy-13015206",
+   "src": "Gupy",
+   "title": "ANALISTA DE REQUISITOS E TESTES SR - RHA4844",
+   "company": "Spread Tecnologia",
+   "url": "https://spread.gupy.io/job/eyJqb2JJZCI6MTMwMTUyMDYsInNvdXJjZSI6Imd1cHlfcG9ydGFsIn0=?jobBoardSource=gupy_portal",
+   "location": "Remoto (Brasil)",
+   "published": "2026-12-10T13:59:34.847Z",
+   "contract": "CLT",
+   "score": 0,
+   "skills": [],
+   "level": "Sênior",
+   "tech": [],
+   "firstSeen": "2026-12-18T17:55:59.832Z",
+   "notified": false
   },
   {
    "id": "gupy-7494999",
