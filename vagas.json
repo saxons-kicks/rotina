@@ -1,14 +1,14 @@
 {
- "updatedAt": "2026-12-18T17:55:59.832Z",
+ "updatedAt": "2026-12-19T00:03:42.003Z",
  "stats": {
-  "total": 56,
-  "highFit": 22,
+  "total": 57,
+  "highFit": 23,
   "withEmail": 1,
   "sourcesOk": 6,
   "sourcesFailed": 0
  },
  "sources": [
-  "gupy: 42",
+  "gupy: 44",
   "himalayas: 4",
   "remotive: 0",
   "jobicy: 0",
@@ -18,8 +18,8 @@
  "market": [
   {
    "name": "IA / LLM",
-   "n": 23,
-   "pct": 41,
+   "n": 24,
+   "pct": 42,
    "mine": true
   },
   {
@@ -30,20 +30,20 @@
   },
   {
    "name": "Mobile",
-   "n": 21,
-   "pct": 38,
+   "n": 22,
+   "pct": 39,
    "mine": true
   },
   {
    "name": "Playwright",
    "n": 20,
-   "pct": 36,
+   "pct": 35,
    "mine": false
   },
   {
    "name": "Postman",
-   "n": 19,
-   "pct": 34,
+   "n": 20,
+   "pct": 35,
    "mine": true
   },
   {
@@ -54,14 +54,14 @@
   },
   {
    "name": "Cypress",
-   "n": 15,
-   "pct": 27,
+   "n": 16,
+   "pct": 28,
    "mine": true
   },
   {
    "name": "BDD/Cucumber",
    "n": 15,
-   "pct": 27,
+   "pct": 26,
    "mine": true
   },
   {
@@ -89,37 +89,37 @@
    "mine": true
   },
   {
+   "name": "Appium",
+   "n": 11,
+   "pct": 19,
+   "mine": true
+  },
+  {
    "name": "k6",
    "n": 11,
-   "pct": 20,
+   "pct": 19,
    "mine": false
+  },
+  {
+   "name": "JMeter",
+   "n": 11,
+   "pct": 19,
+   "mine": true
   },
   {
    "name": "TypeScript",
    "n": 11,
-   "pct": 20,
+   "pct": 19,
    "mine": false
   },
   {
    "name": "ISTQB",
    "n": 11,
-   "pct": 20,
+   "pct": 19,
    "mine": false
   },
   {
-   "name": "Appium",
-   "n": 10,
-   "pct": 18,
-   "mine": true
-  },
-  {
    "name": "Rest Assured",
-   "n": 10,
-   "pct": 18,
-   "mine": true
-  },
-  {
-   "name": "JMeter",
    "n": 10,
    "pct": 18,
    "mine": true
@@ -131,15 +131,15 @@
    "mine": true
   },
   {
-   "name": "GitHub Actions",
-   "n": 7,
-   "pct": 13,
+   "name": "AWS",
+   "n": 8,
+   "pct": 14,
    "mine": false
   },
   {
-   "name": "AWS",
+   "name": "GitHub Actions",
    "n": 7,
-   "pct": 13,
+   "pct": 12,
    "mine": false
   },
   {
@@ -150,8 +150,8 @@
   },
   {
    "name": "Robot Framework",
-   "n": 4,
-   "pct": 7,
+   "n": 5,
+   "pct": 9,
    "mine": false
   },
   {
@@ -917,6 +917,39 @@
    "notified": true
   },
   {
+   "id": "gupy-13054729",
+   "src": "Gupy",
+   "title": "Analista de QA - Especialista",
+   "company": "VENHA SER #SANGUELARANJA 🧡🚀",
+   "url": "https://fcamara.gupy.io/job/eyJqb2JJZCI6MTMwNTQ3MjksInNvdXJjZSI6Imd1cHlfcG9ydGFsIn0=?jobBoardSource=gupy_portal",
+   "location": "Remoto (Brasil)",
+   "published": "2026-12-18T19:20:11.925Z",
+   "contract": "CLT",
+   "score": 10,
+   "skills": [
+    "Cypress",
+    "API",
+    "Postman",
+    "Mobile",
+    "JMeter",
+    "CI/CD",
+    "IA"
+   ],
+   "level": "Sênior",
+   "tech": [
+    "Cypress",
+    "Appium",
+    "Robot Framework",
+    "Postman",
+    "JMeter",
+    "AWS",
+    "Mobile",
+    "IA / LLM"
+   ],
+   "firstSeen": "2026-12-19T00:03:42.003Z",
+   "notified": true
+  },
+  {
    "id": "gupy-12972123",
    "src": "Gupy",
    "title": "Engenheiro(a) de Qualidade e Segurança de Aplicações (QA / AppSec)",
@@ -1183,7 +1216,7 @@
     "TypeScript"
    ],
    "firstSeen": "2026-12-18T17:55:59.832Z",
-   "notified": false
+   "notified": true
   },
   {
    "id": "gupy-13000189",
@@ -1725,7 +1758,7 @@
    "level": "Sênior",
    "tech": [],
    "firstSeen": "2026-12-18T17:55:59.832Z",
-   "notified": false
+   "notified": true
   },
   {
    "id": "gupy-7494999",
