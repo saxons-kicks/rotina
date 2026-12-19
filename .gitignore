@@ -6,3 +6,7 @@ novas-titulo.txt
 
 # Forge Workbench private local context (appended)
 .ai-workbench/
+
+
+# Forge Workbench private local context (appended)
+.forge-workbench/
