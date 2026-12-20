@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-12-19T23:41:43.584Z",
+ "updatedAt": "2026-12-20T17:32:52.525Z",
  "stats": {
   "total": 58,
   "highFit": 23,
@@ -8,10 +8,10 @@
   "sourcesFailed": 0
  },
  "sources": [
-  "gupy: 44",
+  "gupy: 40",
   "himalayas: 4",
   "remotive: 0",
-  "jobicy: 2",
+  "jobicy: 1",
   "inhire: 20",
   "qabrasil: 1"
  ],
