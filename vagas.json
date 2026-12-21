@@ -1,55 +1,55 @@
 {
- "updatedAt": "2026-12-21T00:06:38.401Z",
+ "updatedAt": "2026-12-21T21:21:14.117Z",
  "stats": {
-  "total": 58,
-  "highFit": 23,
+  "total": 59,
+  "highFit": 24,
   "withEmail": 1,
   "sourcesOk": 6,
   "sourcesFailed": 0
  },
  "sources": [
-  "gupy: 40",
+  "gupy: 39",
   "himalayas: 4",
   "remotive: 0",
   "jobicy: 1",
-  "inhire: 20",
+  "inhire: 18",
   "qabrasil: 1"
  ],
  "market": [
   {
    "name": "IA / LLM",
-   "n": 25,
-   "pct": 43,
+   "n": 26,
+   "pct": 44,
    "mine": true
+  },
+  {
+   "name": "Playwright",
+   "n": 22,
+   "pct": 37,
+   "mine": false
   },
   {
    "name": "Selenium",
    "n": 22,
-   "pct": 38,
+   "pct": 37,
    "mine": true
   },
   {
    "name": "Mobile",
    "n": 22,
-   "pct": 38,
+   "pct": 37,
    "mine": true
   },
   {
-   "name": "Playwright",
+   "name": "Postman",
    "n": 21,
    "pct": 36,
-   "mine": false
-  },
-  {
-   "name": "Postman",
-   "n": 20,
-   "pct": 34,
    "mine": true
   },
   {
    "name": "SQL",
-   "n": 18,
-   "pct": 31,
+   "n": 19,
+   "pct": 32,
    "mine": true
   },
   {
@@ -61,7 +61,13 @@
   {
    "name": "BDD/Cucumber",
    "n": 15,
-   "pct": 26,
+   "pct": 25,
+   "mine": true
+  },
+  {
+   "name": "JavaScript",
+   "n": 14,
+   "pct": 24,
    "mine": true
   },
   {
@@ -71,21 +77,21 @@
    "mine": false
   },
   {
-   "name": "JavaScript",
-   "n": 13,
-   "pct": 22,
-   "mine": true
-  },
-  {
    "name": "Python",
    "n": 13,
    "pct": 22,
    "mine": false
   },
   {
+   "name": "JMeter",
+   "n": 12,
+   "pct": 20,
+   "mine": true
+  },
+  {
    "name": "Azure DevOps",
    "n": 12,
-   "pct": 21,
+   "pct": 20,
    "mine": true
   },
   {
@@ -99,12 +105,6 @@
    "n": 11,
    "pct": 19,
    "mine": false
-  },
-  {
-   "name": "JMeter",
-   "n": 11,
-   "pct": 19,
-   "mine": true
   },
   {
    "name": "TypeScript",
@@ -137,21 +137,21 @@
    "mine": false
   },
   {
+   "name": "C#/.NET",
+   "n": 7,
+   "pct": 12,
+   "mine": true
+  },
+  {
    "name": "GitHub Actions",
    "n": 7,
    "pct": 12,
    "mine": false
   },
   {
-   "name": "C#/.NET",
-   "n": 6,
-   "pct": 10,
-   "mine": true
-  },
-  {
    "name": "Robot Framework",
    "n": 5,
-   "pct": 9,
+   "pct": 8,
    "mine": false
   },
   {
@@ -791,6 +791,39 @@
    "notified": true
   },
   {
+   "id": "gupy-13055496",
+   "src": "Gupy",
+   "title": "Analista de QA",
+   "company": "Leega Consultoria",
+   "url": "https://leega.gupy.io/job/eyJqb2JJZCI6MTMwNTU0OTYsInNvdXJjZSI6Imd1cHlfcG9ydGFsIn0=?jobBoardSource=gupy_portal",
+   "location": "Remoto (Brasil)",
+   "published": "2026-12-21T17:26:58.390Z",
+   "contract": "PJ",
+   "score": 12,
+   "skills": [
+    "C#/.NET",
+    "SQL",
+    "API",
+    "Postman",
+    "JMeter",
+    "Playwright",
+    "CI/CD",
+    "IA"
+   ],
+   "level": "",
+   "tech": [
+    "Playwright",
+    "Postman",
+    "JMeter",
+    "C#/.NET",
+    "JavaScript",
+    "SQL",
+    "IA / LLM"
+   ],
+   "firstSeen": "2026-12-21T21:21:14.117Z",
+   "notified": false
+  },
+  {
    "id": "gupy-13041565",
    "src": "Gupy",
    "title": "Analista de Qualidade (QA/Tester) Pleno - Home Office",
@@ -894,7 +927,7 @@
    "url": "https://stefanini.gupy.io/job/eyJqb2JJZCI6MTI4NDMwOTksInNvdXJjZSI6Imd1cHlfcG9ydGFsIn0=?jobBoardSource=gupy_portal",
    "location": "Remoto (Brasil)",
    "published": "2026-11-05T18:22:38.239Z",
-   "contract": "CLT",
+   "contract": "",
    "score": 11,
    "skills": [
     "Java",
@@ -1709,13 +1742,13 @@
    "notified": true
   },
   {
-   "id": "gupy-12778229",
+   "id": "gupy-13059037",
    "src": "Gupy",
    "title": "QA Engineer",
    "company": "SoftDesign",
-   "url": "https://softdesign.gupy.io/job/eyJqb2JJZCI6MTI3NzgyMjksInNvdXJjZSI6Imd1cHlfcG9ydGFsIn0=?jobBoardSource=gupy_portal",
+   "url": "https://softdesign.gupy.io/job/eyJqb2JJZCI6MTMwNTkwMzcsInNvdXJjZSI6Imd1cHlfcG9ydGFsIn0=?jobBoardSource=gupy_portal",
    "location": "Remoto (Brasil)",
-   "published": "2026-10-23T20:54:11.539Z",
+   "published": "2026-12-21T13:27:37.868Z",
    "contract": "CLT",
    "score": 2,
    "skills": [
