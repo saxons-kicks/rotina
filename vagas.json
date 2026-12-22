@@ -1,14 +1,14 @@
 {
- "updatedAt": "2026-12-21T21:21:14.117Z",
+ "updatedAt": "2026-12-22T02:31:23.320Z",
  "stats": {
-  "total": 59,
+  "total": 60,
   "highFit": 24,
   "withEmail": 1,
   "sourcesOk": 6,
   "sourcesFailed": 0
  },
  "sources": [
-  "gupy: 39",
+  "gupy: 41",
   "himalayas: 4",
   "remotive: 0",
   "jobicy: 1",
@@ -18,8 +18,14 @@
  "market": [
   {
    "name": "IA / LLM",
-   "n": 26,
-   "pct": 44,
+   "n": 27,
+   "pct": 45,
+   "mine": true
+  },
+  {
+   "name": "Mobile",
+   "n": 23,
+   "pct": 38,
    "mine": true
   },
   {
@@ -35,15 +41,9 @@
    "mine": true
   },
   {
-   "name": "Mobile",
-   "n": 22,
-   "pct": 37,
-   "mine": true
-  },
-  {
    "name": "Postman",
    "n": 21,
-   "pct": 36,
+   "pct": 35,
    "mine": true
   },
   {
@@ -55,32 +55,38 @@
   {
    "name": "Cypress",
    "n": 17,
-   "pct": 29,
+   "pct": 28,
    "mine": true
   },
   {
    "name": "BDD/Cucumber",
-   "n": 15,
-   "pct": 25,
+   "n": 16,
+   "pct": 27,
    "mine": true
   },
   {
    "name": "JavaScript",
    "n": 14,
-   "pct": 24,
+   "pct": 23,
    "mine": true
+  },
+  {
+   "name": "Python",
+   "n": 14,
+   "pct": 23,
+   "mine": false
   },
   {
    "name": "Inglês",
    "n": 14,
-   "pct": 24,
+   "pct": 23,
    "mine": false
   },
   {
-   "name": "Python",
+   "name": "Azure DevOps",
    "n": 13,
    "pct": 22,
-   "mine": false
+   "mine": true
   },
   {
    "name": "JMeter",
@@ -89,33 +95,27 @@
    "mine": true
   },
   {
-   "name": "Azure DevOps",
-   "n": 12,
-   "pct": 20,
-   "mine": true
-  },
-  {
    "name": "Appium",
    "n": 11,
-   "pct": 19,
+   "pct": 18,
    "mine": true
   },
   {
    "name": "k6",
    "n": 11,
-   "pct": 19,
+   "pct": 18,
    "mine": false
   },
   {
    "name": "TypeScript",
    "n": 11,
-   "pct": 19,
+   "pct": 18,
    "mine": false
   },
   {
    "name": "ISTQB",
    "n": 11,
-   "pct": 19,
+   "pct": 18,
    "mine": false
   },
   {
@@ -133,7 +133,7 @@
   {
    "name": "AWS",
    "n": 8,
-   "pct": 14,
+   "pct": 13,
    "mine": false
   },
   {
@@ -156,8 +156,8 @@
   },
   {
    "name": "Docker",
-   "n": 3,
-   "pct": 5,
+   "n": 4,
+   "pct": 7,
    "mine": true
   },
   {
@@ -821,7 +821,7 @@
     "IA / LLM"
    ],
    "firstSeen": "2026-12-21T21:21:14.117Z",
-   "notified": false
+   "notified": true
   },
   {
    "id": "gupy-13041565",
@@ -1488,6 +1488,35 @@
     "Inglês"
    ],
    "firstSeen": "2026-12-07T18:08:53.779Z",
+   "notified": true
+  },
+  {
+   "id": "gupy-13063931",
+   "src": "Gupy",
+   "title": "Analista QA Junior",
+   "company": "MTP Métodos e Tecnologia – Brasil",
+   "url": "https://mtpbrasil.gupy.io/job/eyJqb2JJZCI6MTMwNjM5MzEsInNvdXJjZSI6Imd1cHlfcG9ydGFsIn0=?jobBoardSource=gupy_portal",
+   "location": "Remoto (Brasil)",
+   "published": "2026-12-21T22:07:01.625Z",
+   "contract": "PJ",
+   "score": 5,
+   "skills": [
+    "Azure DevOps",
+    "Mobile",
+    "BDD",
+    "IA",
+    "Financeiro/Seguros"
+   ],
+   "level": "Júnior",
+   "tech": [
+    "Python",
+    "BDD/Cucumber",
+    "Azure DevOps",
+    "Docker",
+    "Mobile",
+    "IA / LLM"
+   ],
+   "firstSeen": "2026-12-22T02:31:23.320Z",
    "notified": true
   },
   {
