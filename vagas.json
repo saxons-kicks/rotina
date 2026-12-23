@@ -1,122 +1,122 @@
 {
- "updatedAt": "2026-12-23T00:57:48.158Z",
+ "updatedAt": "2026-12-23T19:23:01.561Z",
  "stats": {
-  "total": 61,
-  "highFit": 24,
+  "total": 64,
+  "highFit": 27,
   "withEmail": 1,
   "sourcesOk": 6,
   "sourcesFailed": 0
  },
  "sources": [
-  "gupy: 37",
-  "himalayas: 4",
+  "gupy: 39",
+  "himalayas: 3",
   "remotive: 0",
-  "jobicy: 2",
+  "jobicy: 0",
   "inhire: 18",
   "qabrasil: 1"
  ],
  "market": [
   {
    "name": "IA / LLM",
-   "n": 28,
-   "pct": 46,
+   "n": 30,
+   "pct": 47,
+   "mine": true
+  },
+  {
+   "name": "Playwright",
+   "n": 24,
+   "pct": 38,
+   "mine": false
+  },
+  {
+   "name": "Selenium",
+   "n": 23,
+   "pct": 36,
    "mine": true
   },
   {
    "name": "Mobile",
    "n": 23,
-   "pct": 38,
-   "mine": true
-  },
-  {
-   "name": "Playwright",
-   "n": 22,
-   "pct": 36,
-   "mine": false
-  },
-  {
-   "name": "Selenium",
-   "n": 22,
    "pct": 36,
    "mine": true
   },
   {
    "name": "Postman",
-   "n": 21,
+   "n": 22,
    "pct": 34,
    "mine": true
   },
   {
    "name": "SQL",
-   "n": 19,
-   "pct": 31,
+   "n": 22,
+   "pct": 34,
    "mine": true
   },
   {
    "name": "Cypress",
-   "n": 17,
+   "n": 18,
    "pct": 28,
    "mine": true
   },
   {
    "name": "BDD/Cucumber",
    "n": 16,
-   "pct": 26,
+   "pct": 25,
+   "mine": true
+  },
+  {
+   "name": "JavaScript",
+   "n": 15,
+   "pct": 23,
    "mine": true
   },
   {
    "name": "Python",
    "n": 15,
-   "pct": 25,
-   "mine": false
-  },
-  {
-   "name": "JavaScript",
-   "n": 14,
-   "pct": 23,
-   "mine": true
-  },
-  {
-   "name": "Inglês",
-   "n": 14,
    "pct": 23,
    "mine": false
   },
   {
    "name": "Azure DevOps",
-   "n": 13,
-   "pct": 21,
+   "n": 15,
+   "pct": 23,
    "mine": true
   },
   {
+   "name": "Inglês",
+   "n": 15,
+   "pct": 23,
+   "mine": false
+  },
+  {
    "name": "JMeter",
-   "n": 12,
+   "n": 13,
    "pct": 20,
    "mine": true
   },
   {
-   "name": "Appium",
-   "n": 11,
-   "pct": 18,
-   "mine": true
+   "name": "ISTQB",
+   "n": 13,
+   "pct": 20,
+   "mine": false
   },
   {
    "name": "k6",
-   "n": 11,
-   "pct": 18,
+   "n": 12,
+   "pct": 19,
    "mine": false
   },
   {
    "name": "TypeScript",
-   "n": 11,
-   "pct": 18,
+   "n": 12,
+   "pct": 19,
    "mine": false
   },
   {
-   "name": "ISTQB",
+   "name": "Appium",
    "n": 11,
-   "pct": 18,
-   "mine": false
+   "pct": 17,
+   "mine": true
   },
   {
    "name": "Rest Assured",
@@ -132,21 +132,21 @@
   },
   {
    "name": "AWS",
-   "n": 9,
-   "pct": 15,
+   "n": 10,
+   "pct": 16,
    "mine": false
+  },
+  {
+   "name": "C#/.NET",
+   "n": 8,
+   "pct": 13,
+   "mine": true
   },
   {
    "name": "GitHub Actions",
    "n": 8,
    "pct": 13,
    "mine": false
-  },
-  {
-   "name": "C#/.NET",
-   "n": 7,
-   "pct": 11,
-   "mine": true
   },
   {
    "name": "Robot Framework",
@@ -156,8 +156,8 @@
   },
   {
    "name": "Docker",
-   "n": 4,
-   "pct": 7,
+   "n": 5,
+   "pct": 8,
    "mine": true
   },
   {
@@ -167,13 +167,13 @@
    "mine": false
   },
   {
-   "name": "Karate",
-   "n": 2,
-   "pct": 3,
+   "name": "Kubernetes",
+   "n": 3,
+   "pct": 5,
    "mine": false
   },
   {
-   "name": "Kubernetes",
+   "name": "Karate",
    "n": 2,
    "pct": 3,
    "mine": false
@@ -650,6 +650,39 @@
    "notified": true
   },
   {
+   "id": "gupy-13070538",
+   "src": "Gupy",
+   "title": "ANALISTA DE QUALIDADE DE SOFTWARE (QA) SÊNIOR",
+   "company": "Quality Digital",
+   "url": "https://qualitydigital.gupy.io/job/eyJqb2JJZCI6MTMwNzA1MzgsInNvdXJjZSI6Imd1cHlfcG9ydGFsIn0=?jobBoardSource=gupy_portal",
+   "location": "Remoto (Brasil)",
+   "published": "2026-12-23T19:14:44.112Z",
+   "contract": "CLT",
+   "score": 14,
+   "skills": [
+    "Selenium",
+    "Cypress",
+    "SQL",
+    "API",
+    "Postman",
+    "Playwright",
+    "CI/CD",
+    "Financeiro/Seguros"
+   ],
+   "level": "Sênior",
+   "tech": [
+    "Playwright",
+    "Cypress",
+    "Selenium",
+    "Postman",
+    "SQL",
+    "Inglês",
+    "ISTQB"
+   ],
+   "firstSeen": "2026-12-23T19:23:01.561Z",
+   "notified": false
+  },
+  {
    "id": "gupy-13012472",
    "src": "Gupy",
    "title": "Analista de Testes (Sistemas 4) | Cresol CSC (remoto)",
@@ -791,6 +824,43 @@
    "notified": true
   },
   {
+   "id": "inh-66ef318c-d0f7-4119-9a8a-4f7742c0ac23",
+   "src": "InHire",
+   "title": "Quality Assurance Pleno",
+   "company": "Aarin Techfin",
+   "url": "https://aarin.inhire.app/vagas/66ef318c-d0f7-4119-9a8a-4f7742c0ac23/quality-assurance-pleno",
+   "location": "Remoto (Brasil)",
+   "published": "2026-11-24T21:22:24.055Z",
+   "contract": "CLT",
+   "score": 13,
+   "skills": [
+    "SQL",
+    "Azure DevOps",
+    "API",
+    "JMeter",
+    "Playwright",
+    "CI/CD",
+    "IA",
+    "Financeiro/Seguros"
+   ],
+   "level": "Pleno",
+   "tech": [
+    "Playwright",
+    "k6",
+    "JMeter",
+    "JavaScript",
+    "TypeScript",
+    "SQL",
+    "Azure DevOps",
+    "Docker",
+    "AWS",
+    "Kubernetes",
+    "IA / LLM"
+   ],
+   "firstSeen": "2026-12-23T19:23:01.561Z",
+   "notified": false
+  },
+  {
    "id": "gupy-13055496",
    "src": "Gupy",
    "title": "Analista de QA",
@@ -918,6 +988,35 @@
    ],
    "firstSeen": "2026-12-07T18:08:53.779Z",
    "notified": true
+  },
+  {
+   "id": "gupy-13072224",
+   "src": "Gupy",
+   "title": "13072224 - Analista de Testes CRM Dynamics",
+   "company": "MTP Métodos e Tecnologia – Brasil",
+   "url": "https://mtpbrasil.gupy.io/job/eyJqb2JJZCI6MTMwNzIyMjQsInNvdXJjZSI6Imd1cHlfcG9ydGFsIn0=?jobBoardSource=gupy_portal",
+   "location": "Remoto (Brasil)",
+   "published": "2026-12-23T14:48:48.362Z",
+   "contract": "PJ",
+   "score": 11,
+   "skills": [
+    "C#/.NET",
+    "SQL",
+    "Azure DevOps",
+    "API",
+    "IA",
+    "Financeiro/Seguros"
+   ],
+   "level": "",
+   "tech": [
+    "C#/.NET",
+    "SQL",
+    "Azure DevOps",
+    "IA / LLM",
+    "ISTQB"
+   ],
+   "firstSeen": "2026-12-23T19:23:01.561Z",
+   "notified": false
   },
   {
    "id": "gupy-12843099",
