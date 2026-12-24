@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-12-23T19:23:01.561Z",
+ "updatedAt": "2026-12-24T01:05:16.115Z",
  "stats": {
   "total": 64,
   "highFit": 27,
@@ -9,10 +9,10 @@
  },
  "sources": [
   "gupy: 39",
-  "himalayas: 3",
+  "himalayas: 4",
   "remotive: 0",
   "jobicy: 0",
-  "inhire: 18",
+  "inhire: 16",
   "qabrasil: 1"
  ],
  "market": [
@@ -680,7 +680,7 @@
     "ISTQB"
    ],
    "firstSeen": "2026-12-23T19:23:01.561Z",
-   "notified": false
+   "notified": true
   },
   {
    "id": "gupy-13012472",
@@ -858,7 +858,7 @@
     "IA / LLM"
    ],
    "firstSeen": "2026-12-23T19:23:01.561Z",
-   "notified": false
+   "notified": true
   },
   {
    "id": "gupy-13055496",
@@ -1016,7 +1016,7 @@
     "ISTQB"
    ],
    "firstSeen": "2026-12-23T19:23:01.561Z",
-   "notified": false
+   "notified": true
   },
   {
    "id": "gupy-12843099",
@@ -1564,7 +1564,7 @@
    "company": "Onfleet",
    "url": "https://himalayas.app/companies/onfleet/jobs/senior-sdet-agentic-quality?utm_source=api",
    "location": "Inclui Brasil",
-   "published": "2026-11-19T17:05:58.000Z",
+   "published": "2026-12-23T19:32:10.000Z",
    "score": 6,
    "skills": [
     "Cypress",
