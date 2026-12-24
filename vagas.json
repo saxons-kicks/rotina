@@ -1,14 +1,14 @@
 {
- "updatedAt": "2026-12-24T01:05:16.115Z",
+ "updatedAt": "2026-12-24T19:18:06.994Z",
  "stats": {
-  "total": 64,
+  "total": 65,
   "highFit": 27,
   "withEmail": 1,
   "sourcesOk": 6,
   "sourcesFailed": 0
  },
  "sources": [
-  "gupy: 39",
+  "gupy: 41",
   "himalayas: 4",
   "remotive: 0",
   "jobicy: 0",
@@ -19,25 +19,25 @@
   {
    "name": "IA / LLM",
    "n": 30,
-   "pct": 47,
+   "pct": 46,
    "mine": true
   },
   {
    "name": "Playwright",
    "n": 24,
-   "pct": 38,
+   "pct": 37,
    "mine": false
   },
   {
    "name": "Selenium",
    "n": 23,
-   "pct": 36,
+   "pct": 35,
    "mine": true
   },
   {
    "name": "Mobile",
    "n": 23,
-   "pct": 36,
+   "pct": 35,
    "mine": true
   },
   {
@@ -65,6 +65,12 @@
    "mine": true
   },
   {
+   "name": "Inglês",
+   "n": 16,
+   "pct": 25,
+   "mine": false
+  },
+  {
    "name": "JavaScript",
    "n": 15,
    "pct": 23,
@@ -83,12 +89,6 @@
    "mine": true
   },
   {
-   "name": "Inglês",
-   "n": 15,
-   "pct": 23,
-   "mine": false
-  },
-  {
    "name": "JMeter",
    "n": 13,
    "pct": 20,
@@ -103,13 +103,13 @@
   {
    "name": "k6",
    "n": 12,
-   "pct": 19,
+   "pct": 18,
    "mine": false
   },
   {
    "name": "TypeScript",
    "n": 12,
-   "pct": 19,
+   "pct": 18,
    "mine": false
   },
   {
@@ -121,31 +121,31 @@
   {
    "name": "Rest Assured",
    "n": 10,
-   "pct": 16,
+   "pct": 15,
    "mine": true
   },
   {
    "name": "Java",
    "n": 10,
-   "pct": 16,
+   "pct": 15,
    "mine": true
   },
   {
    "name": "AWS",
    "n": 10,
-   "pct": 16,
+   "pct": 15,
    "mine": false
   },
   {
    "name": "C#/.NET",
    "n": 8,
-   "pct": 13,
+   "pct": 12,
    "mine": true
   },
   {
    "name": "GitHub Actions",
    "n": 8,
-   "pct": 13,
+   "pct": 12,
    "mine": false
   },
   {
@@ -1753,6 +1753,26 @@
    ],
    "firstSeen": "2026-12-07T18:08:53.779Z",
    "notified": true
+  },
+  {
+   "id": "gupy-13075748",
+   "src": "Gupy",
+   "title": "Analista de Exposição e Testes | Pleno",
+   "company": "VEM SER #GENTEALGAR",
+   "url": "https://algar.gupy.io/job/eyJqb2JJZCI6MTMwNzU3NDgsInNvdXJjZSI6Imd1cHlfcG9ydGFsIn0=?jobBoardSource=gupy_portal",
+   "location": "Remoto (Brasil)",
+   "published": "2026-12-24T17:02:57.174Z",
+   "contract": "",
+   "score": 3,
+   "skills": [
+    "Financeiro/Seguros"
+   ],
+   "level": "Pleno",
+   "tech": [
+    "Inglês"
+   ],
+   "firstSeen": "2026-12-24T19:18:06.994Z",
+   "notified": false
   },
   {
    "id": "jcy-151013",
