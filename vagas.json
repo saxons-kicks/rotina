@@ -1,17 +1,17 @@
 {
- "updatedAt": "2026-12-28T23:05:32.168Z",
+ "updatedAt": "2026-12-29T03:26:14.092Z",
  "stats": {
-  "total": 65,
+  "total": 66,
   "highFit": 27,
   "withEmail": 1,
   "sourcesOk": 6,
   "sourcesFailed": 0
  },
  "sources": [
-  "gupy: 41",
+  "gupy: 38",
   "himalayas: 4",
   "remotive: 0",
-  "jobicy: 0",
+  "jobicy: 2",
   "inhire: 16",
   "qabrasil: 1"
  ],
@@ -19,17 +19,23 @@
   {
    "name": "IA / LLM",
    "n": 30,
-   "pct": 46,
+   "pct": 45,
    "mine": true
   },
   {
    "name": "Playwright",
-   "n": 24,
-   "pct": 37,
+   "n": 25,
+   "pct": 38,
    "mine": false
   },
   {
    "name": "Selenium",
+   "n": 24,
+   "pct": 36,
+   "mine": true
+  },
+  {
+   "name": "SQL",
    "n": 23,
    "pct": 35,
    "mine": true
@@ -43,32 +49,26 @@
   {
    "name": "Postman",
    "n": 22,
-   "pct": 34,
-   "mine": true
-  },
-  {
-   "name": "SQL",
-   "n": 22,
-   "pct": 34,
+   "pct": 33,
    "mine": true
   },
   {
    "name": "Cypress",
    "n": 18,
-   "pct": 28,
-   "mine": true
-  },
-  {
-   "name": "BDD/Cucumber",
-   "n": 16,
-   "pct": 25,
+   "pct": 27,
    "mine": true
   },
   {
    "name": "Inglês",
-   "n": 16,
-   "pct": 25,
+   "n": 17,
+   "pct": 26,
    "mine": false
+  },
+  {
+   "name": "BDD/Cucumber",
+   "n": 16,
+   "pct": 24,
+   "mine": true
   },
   {
    "name": "JavaScript",
@@ -119,22 +119,22 @@
    "mine": true
   },
   {
-   "name": "Rest Assured",
-   "n": 10,
-   "pct": 15,
-   "mine": true
-  },
-  {
    "name": "Java",
-   "n": 10,
-   "pct": 15,
+   "n": 11,
+   "pct": 17,
    "mine": true
   },
   {
    "name": "AWS",
+   "n": 11,
+   "pct": 17,
+   "mine": false
+  },
+  {
+   "name": "Rest Assured",
    "n": 10,
    "pct": 15,
-   "mine": false
+   "mine": true
   },
   {
    "name": "C#/.NET",
@@ -149,25 +149,25 @@
    "mine": false
   },
   {
+   "name": "Docker",
+   "n": 6,
+   "pct": 9,
+   "mine": true
+  },
+  {
    "name": "Robot Framework",
    "n": 5,
    "pct": 8,
    "mine": false
   },
   {
-   "name": "Docker",
-   "n": 5,
-   "pct": 8,
-   "mine": true
-  },
-  {
-   "name": "Jenkins",
-   "n": 3,
-   "pct": 5,
+   "name": "Kubernetes",
+   "n": 4,
+   "pct": 6,
    "mine": false
   },
   {
-   "name": "Kubernetes",
+   "name": "Jenkins",
    "n": 3,
    "pct": 5,
    "mine": false
@@ -1142,6 +1142,37 @@
     "IA / LLM"
    ],
    "firstSeen": "2026-12-07T18:08:53.779Z",
+   "notified": true
+  },
+  {
+   "id": "jcy-172899",
+   "src": "Jobicy",
+   "title": "Senior SDET (Java & Selenium)",
+   "company": "Oowlish Technology",
+   "url": "https://jobicy.com/jobs/172899-senior-sdet-java-selenium",
+   "location": "Brazil",
+   "published": "2026-12-28T23:27:17+00:00",
+   "score": 9,
+   "skills": [
+    "Java",
+    "Selenium",
+    "SQL",
+    "API",
+    "Playwright",
+    "CI/CD"
+   ],
+   "level": "Sênior",
+   "tech": [
+    "Playwright",
+    "Selenium",
+    "Java",
+    "SQL",
+    "Docker",
+    "AWS",
+    "Kubernetes",
+    "Inglês"
+   ],
+   "firstSeen": "2026-12-29T03:26:14.092Z",
    "notified": true
   },
   {
