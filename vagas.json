@@ -1,18 +1,18 @@
 {
- "updatedAt": "2026-12-29T03:26:14.092Z",
+ "updatedAt": "2026-12-29T20:32:24.206Z",
  "stats": {
-  "total": 66,
+  "total": 67,
   "highFit": 27,
   "withEmail": 1,
   "sourcesOk": 6,
   "sourcesFailed": 0
  },
  "sources": [
-  "gupy: 38",
+  "gupy: 36",
   "himalayas: 4",
   "remotive: 0",
   "jobicy: 2",
-  "inhire: 16",
+  "inhire: 17",
   "qabrasil: 1"
  ],
  "market": [
@@ -25,7 +25,7 @@
   {
    "name": "Playwright",
    "n": 25,
-   "pct": 38,
+   "pct": 37,
    "mine": false
   },
   {
@@ -35,21 +35,21 @@
    "mine": true
   },
   {
+   "name": "Postman",
+   "n": 23,
+   "pct": 34,
+   "mine": true
+  },
+  {
    "name": "SQL",
    "n": 23,
-   "pct": 35,
+   "pct": 34,
    "mine": true
   },
   {
    "name": "Mobile",
    "n": 23,
-   "pct": 35,
-   "mine": true
-  },
-  {
-   "name": "Postman",
-   "n": 22,
-   "pct": 33,
+   "pct": 34,
    "mine": true
   },
   {
@@ -60,44 +60,44 @@
   },
   {
    "name": "Inglês",
-   "n": 17,
-   "pct": 26,
+   "n": 18,
+   "pct": 27,
    "mine": false
   },
   {
    "name": "BDD/Cucumber",
-   "n": 16,
-   "pct": 24,
+   "n": 17,
+   "pct": 25,
    "mine": true
   },
   {
    "name": "JavaScript",
    "n": 15,
-   "pct": 23,
+   "pct": 22,
    "mine": true
   },
   {
    "name": "Python",
    "n": 15,
-   "pct": 23,
+   "pct": 22,
    "mine": false
   },
   {
    "name": "Azure DevOps",
    "n": 15,
-   "pct": 23,
+   "pct": 22,
    "mine": true
   },
   {
    "name": "JMeter",
    "n": 13,
-   "pct": 20,
+   "pct": 19,
    "mine": true
   },
   {
    "name": "ISTQB",
    "n": 13,
-   "pct": 20,
+   "pct": 19,
    "mine": false
   },
   {
@@ -115,26 +115,26 @@
   {
    "name": "Appium",
    "n": 11,
-   "pct": 17,
+   "pct": 16,
+   "mine": true
+  },
+  {
+   "name": "Rest Assured",
+   "n": 11,
+   "pct": 16,
    "mine": true
   },
   {
    "name": "Java",
    "n": 11,
-   "pct": 17,
+   "pct": 16,
    "mine": true
   },
   {
    "name": "AWS",
    "n": 11,
-   "pct": 17,
+   "pct": 16,
    "mine": false
-  },
-  {
-   "name": "Rest Assured",
-   "n": 10,
-   "pct": 15,
-   "mine": true
   },
   {
    "name": "C#/.NET",
@@ -157,7 +157,7 @@
   {
    "name": "Robot Framework",
    "n": 5,
-   "pct": 8,
+   "pct": 7,
    "mine": false
   },
   {
@@ -169,7 +169,7 @@
   {
    "name": "Jenkins",
    "n": 3,
-   "pct": 5,
+   "pct": 4,
    "mine": false
   },
   {
@@ -1234,6 +1234,34 @@
    ],
    "firstSeen": "2026-12-07T18:08:53.779Z",
    "notified": true
+  },
+  {
+   "id": "inh-ebe9d692-0529-43e1-a93a-9d582fce1d0b",
+   "src": "InHire",
+   "title": "Senior Quality Assurance Analyst/Automation",
+   "company": "Zallpy Digital",
+   "url": "https://zallpy.inhire.app/vagas/ebe9d692-0529-43e1-a93a-9d582fce1d0b/senior-quality-assurance-analyst-automation",
+   "location": "Remoto (Brasil)",
+   "published": "2026-12-29T11:57:18.552Z",
+   "contract": "CLT",
+   "score": 8,
+   "skills": [
+    "API",
+    "Rest Assured",
+    "Postman",
+    "BDD",
+    "CI/CD",
+    "Financeiro/Seguros"
+   ],
+   "level": "Sênior",
+   "tech": [
+    "Postman",
+    "Rest Assured",
+    "BDD/Cucumber",
+    "Inglês"
+   ],
+   "firstSeen": "2026-12-29T20:32:24.206Z",
+   "notified": false
   },
   {
    "id": "jcy-155766",
