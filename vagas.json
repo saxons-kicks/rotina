@@ -1,67 +1,67 @@
 {
- "updatedAt": "2026-12-30T01:45:31.119Z",
+ "updatedAt": "2026-12-30T19:58:09.012Z",
  "stats": {
-  "total": 67,
-  "highFit": 27,
+  "total": 69,
+  "highFit": 29,
   "withEmail": 1,
   "sourcesOk": 6,
   "sourcesFailed": 0
  },
  "sources": [
-  "gupy: 36",
-  "himalayas: 4",
+  "gupy: 34",
+  "himalayas: 5",
   "remotive: 0",
-  "jobicy: 2",
+  "jobicy: 1",
   "inhire: 15",
   "qabrasil: 1"
  ],
  "market": [
   {
    "name": "IA / LLM",
-   "n": 30,
+   "n": 31,
    "pct": 45,
    "mine": true
   },
   {
    "name": "Playwright",
-   "n": 25,
-   "pct": 37,
+   "n": 26,
+   "pct": 38,
    "mine": false
   },
   {
    "name": "Selenium",
+   "n": 26,
+   "pct": 38,
+   "mine": true
+  },
+  {
+   "name": "SQL",
    "n": 24,
-   "pct": 36,
+   "pct": 35,
+   "mine": true
+  },
+  {
+   "name": "Mobile",
+   "n": 24,
+   "pct": 35,
    "mine": true
   },
   {
    "name": "Postman",
    "n": 23,
-   "pct": 34,
-   "mine": true
-  },
-  {
-   "name": "SQL",
-   "n": 23,
-   "pct": 34,
-   "mine": true
-  },
-  {
-   "name": "Mobile",
-   "n": 23,
-   "pct": 34,
+   "pct": 33,
    "mine": true
   },
   {
    "name": "Cypress",
-   "n": 18,
-   "pct": 27,
+   "n": 20,
+   "pct": 29,
    "mine": true
   },
   {
    "name": "Inglês",
    "n": 18,
-   "pct": 27,
+   "pct": 26,
    "mine": false
   },
   {
@@ -72,14 +72,14 @@
   },
   {
    "name": "JavaScript",
-   "n": 15,
-   "pct": 22,
+   "n": 16,
+   "pct": 23,
    "mine": true
   },
   {
    "name": "Python",
-   "n": 15,
-   "pct": 22,
+   "n": 16,
+   "pct": 23,
    "mine": false
   },
   {
@@ -90,6 +90,12 @@
   },
   {
    "name": "JMeter",
+   "n": 14,
+   "pct": 20,
+   "mine": true
+  },
+  {
+   "name": "Java",
    "n": 13,
    "pct": 19,
    "mine": true
@@ -101,31 +107,25 @@
    "mine": false
   },
   {
+   "name": "Appium",
+   "n": 12,
+   "pct": 17,
+   "mine": true
+  },
+  {
    "name": "k6",
    "n": 12,
-   "pct": 18,
+   "pct": 17,
    "mine": false
   },
   {
    "name": "TypeScript",
    "n": 12,
-   "pct": 18,
+   "pct": 17,
    "mine": false
   },
   {
-   "name": "Appium",
-   "n": 11,
-   "pct": 16,
-   "mine": true
-  },
-  {
    "name": "Rest Assured",
-   "n": 11,
-   "pct": 16,
-   "mine": true
-  },
-  {
-   "name": "Java",
    "n": 11,
    "pct": 16,
    "mine": true
@@ -138,8 +138,8 @@
   },
   {
    "name": "C#/.NET",
-   "n": 8,
-   "pct": 12,
+   "n": 9,
+   "pct": 13,
    "mine": true
   },
   {
@@ -436,6 +436,43 @@
    ],
    "firstSeen": "2026-12-07T18:28:32.405Z",
    "notified": true
+  },
+  {
+   "id": "inh-81c0c0a8-96e2-463c-9bdb-432b80bc5e93",
+   "src": "InHire",
+   "title": "Pessoa Automatizadora de Testes Sênior (Foco em Automações com IA)",
+   "company": "Zallpy Digital",
+   "url": "https://zallpy.inhire.app/vagas/81c0c0a8-96e2-463c-9bdb-432b80bc5e93/pessoa-automatizadora-de-testes-senior-foco-em-automacoes-com-ia",
+   "location": "Remoto (Brasil)",
+   "published": "2026-12-30T13:27:27.748Z",
+   "contract": "Cooperado",
+   "score": 16,
+   "skills": [
+    "Java",
+    "Selenium",
+    "Cypress",
+    "SQL",
+    "API",
+    "Mobile",
+    "JMeter",
+    "CI/CD",
+    "IA",
+    "Financeiro/Seguros"
+   ],
+   "level": "Sênior",
+   "tech": [
+    "Cypress",
+    "Selenium",
+    "JMeter",
+    "Java",
+    "JavaScript",
+    "Python",
+    "SQL",
+    "Mobile",
+    "IA / LLM"
+   ],
+   "firstSeen": "2026-12-30T19:58:09.012Z",
+   "notified": false
   },
   {
    "id": "inh-1d56009f-64e1-47c3-a9e9-196422e253c0",
@@ -822,6 +859,37 @@
    ],
    "firstSeen": "2026-12-07T18:08:53.779Z",
    "notified": true
+  },
+  {
+   "id": "him-https://himalayas.app/companies/fortive/jobs/quality-assurance-engineering",
+   "src": "Himalayas",
+   "title": "Quality Assurance Engineering",
+   "company": "Fortive",
+   "url": "https://himalayas.app/companies/fortive/jobs/quality-assurance-engineering?utm_source=api",
+   "location": "Inclui Brasil",
+   "published": "2026-12-25T19:31:13.000Z",
+   "score": 13,
+   "skills": [
+    "C#/.NET",
+    "Java",
+    "Selenium",
+    "Cypress",
+    "Mobile",
+    "Playwright",
+    "CI/CD",
+    "Financeiro/Seguros"
+   ],
+   "level": "",
+   "tech": [
+    "Playwright",
+    "Cypress",
+    "Selenium",
+    "Appium",
+    "Java",
+    "C#/.NET"
+   ],
+   "firstSeen": "2026-12-30T19:58:09.012Z",
+   "notified": false
   },
   {
    "id": "inh-66ef318c-d0f7-4119-9a8a-4f7742c0ac23",
