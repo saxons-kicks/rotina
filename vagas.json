@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-12-29T20:32:24.206Z",
+ "updatedAt": "2026-12-30T01:45:31.119Z",
  "stats": {
   "total": 67,
   "highFit": 27,
@@ -12,7 +12,7 @@
   "himalayas: 4",
   "remotive: 0",
   "jobicy: 2",
-  "inhire: 17",
+  "inhire: 15",
   "qabrasil: 1"
  ],
  "market": [
@@ -1261,7 +1261,7 @@
     "Inglês"
    ],
    "firstSeen": "2026-12-29T20:32:24.206Z",
-   "notified": false
+   "notified": true
   },
   {
    "id": "jcy-155766",
