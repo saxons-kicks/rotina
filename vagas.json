@@ -1,49 +1,49 @@
 {
- "updatedAt": "2026-12-30T19:58:09.012Z",
+ "updatedAt": "2026-12-31T01:28:34.467Z",
  "stats": {
-  "total": 69,
-  "highFit": 29,
+  "total": 70,
+  "highFit": 30,
   "withEmail": 1,
   "sourcesOk": 6,
   "sourcesFailed": 0
  },
  "sources": [
-  "gupy: 34",
+  "gupy: 32",
   "himalayas: 5",
   "remotive: 0",
   "jobicy: 1",
-  "inhire: 15",
+  "inhire: 16",
   "qabrasil: 1"
  ],
  "market": [
   {
    "name": "IA / LLM",
    "n": 31,
-   "pct": 45,
+   "pct": 44,
    "mine": true
   },
   {
    "name": "Playwright",
-   "n": 26,
-   "pct": 38,
+   "n": 27,
+   "pct": 39,
    "mine": false
   },
   {
    "name": "Selenium",
-   "n": 26,
-   "pct": 38,
+   "n": 27,
+   "pct": 39,
+   "mine": true
+  },
+  {
+   "name": "Mobile",
+   "n": 25,
+   "pct": 36,
    "mine": true
   },
   {
    "name": "SQL",
    "n": 24,
-   "pct": 35,
-   "mine": true
-  },
-  {
-   "name": "Mobile",
-   "n": 24,
-   "pct": 35,
+   "pct": 34,
    "mine": true
   },
   {
@@ -54,8 +54,8 @@
   },
   {
    "name": "Cypress",
-   "n": 20,
-   "pct": 29,
+   "n": 21,
+   "pct": 30,
    "mine": true
   },
   {
@@ -67,7 +67,7 @@
   {
    "name": "BDD/Cucumber",
    "n": 17,
-   "pct": 25,
+   "pct": 24,
    "mine": true
   },
   {
@@ -83,16 +83,22 @@
    "mine": false
   },
   {
-   "name": "Azure DevOps",
+   "name": "JMeter",
    "n": 15,
-   "pct": 22,
+   "pct": 21,
    "mine": true
   },
   {
-   "name": "JMeter",
-   "n": 14,
-   "pct": 20,
+   "name": "Azure DevOps",
+   "n": 15,
+   "pct": 21,
    "mine": true
+  },
+  {
+   "name": "k6",
+   "n": 13,
+   "pct": 19,
+   "mine": false
   },
   {
    "name": "Java",
@@ -113,13 +119,13 @@
    "mine": true
   },
   {
-   "name": "k6",
+   "name": "TypeScript",
    "n": 12,
    "pct": 17,
    "mine": false
   },
   {
-   "name": "TypeScript",
+   "name": "AWS",
    "n": 12,
    "pct": 17,
    "mine": false
@@ -131,12 +137,6 @@
    "mine": true
   },
   {
-   "name": "AWS",
-   "n": 11,
-   "pct": 16,
-   "mine": false
-  },
-  {
    "name": "C#/.NET",
    "n": 9,
    "pct": 13,
@@ -145,13 +145,13 @@
   {
    "name": "GitHub Actions",
    "n": 8,
-   "pct": 12,
+   "pct": 11,
    "mine": false
   },
   {
    "name": "Docker",
-   "n": 6,
-   "pct": 9,
+   "n": 7,
+   "pct": 10,
    "mine": true
   },
   {
@@ -162,8 +162,8 @@
   },
   {
    "name": "Kubernetes",
-   "n": 4,
-   "pct": 6,
+   "n": 5,
+   "pct": 7,
    "mine": false
   },
   {
@@ -472,7 +472,7 @@
     "IA / LLM"
    ],
    "firstSeen": "2026-12-30T19:58:09.012Z",
-   "notified": false
+   "notified": true
   },
   {
    "id": "inh-1d56009f-64e1-47c3-a9e9-196422e253c0",
@@ -542,6 +542,42 @@
     "SQL"
    ],
    "firstSeen": "2026-12-07T18:28:32.405Z",
+   "notified": true
+  },
+  {
+   "id": "inh-0e3f7671-9da4-4746-9ca9-1af348be5385",
+   "src": "InHire",
+   "title": "Analista de Testes (QA) Sênior",
+   "company": "DOT Group",
+   "url": "https://dotgroup.inhire.app/vagas/0e3f7671-9da4-4746-9ca9-1af348be5385/analista-de-testes-qa-senior",
+   "location": "Remoto (Brasil)",
+   "published": "2026-12-23T19:57:57.589Z",
+   "contract": "CLT",
+   "score": 15,
+   "skills": [
+    "Selenium",
+    "Cypress",
+    "SQL",
+    "API",
+    "Mobile",
+    "JMeter",
+    "Playwright",
+    "CI/CD",
+    "Financeiro/Seguros"
+   ],
+   "level": "Sênior",
+   "tech": [
+    "Playwright",
+    "Cypress",
+    "Selenium",
+    "k6",
+    "JMeter",
+    "Docker",
+    "AWS",
+    "Kubernetes",
+    "Mobile"
+   ],
+   "firstSeen": "2026-12-31T01:28:34.467Z",
    "notified": true
   },
   {
@@ -889,7 +925,7 @@
     "C#/.NET"
    ],
    "firstSeen": "2026-12-30T19:58:09.012Z",
-   "notified": false
+   "notified": true
   },
   {
    "id": "inh-66ef318c-d0f7-4119-9a8a-4f7742c0ac23",
