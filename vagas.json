@@ -1,14 +1,14 @@
 {
- "updatedAt": "2026-12-31T01:28:34.467Z",
+ "updatedAt": "2026-12-31T20:18:07.081Z",
  "stats": {
-  "total": 70,
+  "total": 71,
   "highFit": 30,
   "withEmail": 1,
   "sourcesOk": 6,
   "sourcesFailed": 0
  },
  "sources": [
-  "gupy: 32",
+  "gupy: 34",
   "himalayas: 5",
   "remotive: 0",
   "jobicy: 1",
@@ -24,32 +24,32 @@
   },
   {
    "name": "Playwright",
-   "n": 27,
+   "n": 28,
    "pct": 39,
    "mine": false
   },
   {
    "name": "Selenium",
-   "n": 27,
+   "n": 28,
    "pct": 39,
    "mine": true
   },
   {
    "name": "Mobile",
    "n": 25,
-   "pct": 36,
+   "pct": 35,
+   "mine": true
+  },
+  {
+   "name": "Postman",
+   "n": 24,
+   "pct": 34,
    "mine": true
   },
   {
    "name": "SQL",
    "n": 24,
    "pct": 34,
-   "mine": true
-  },
-  {
-   "name": "Postman",
-   "n": 23,
-   "pct": 33,
    "mine": true
   },
   {
@@ -61,7 +61,7 @@
   {
    "name": "Inglês",
    "n": 18,
-   "pct": 26,
+   "pct": 25,
    "mine": false
   },
   {
@@ -97,19 +97,19 @@
   {
    "name": "k6",
    "n": 13,
-   "pct": 19,
+   "pct": 18,
    "mine": false
   },
   {
    "name": "Java",
    "n": 13,
-   "pct": 19,
+   "pct": 18,
    "mine": true
   },
   {
    "name": "ISTQB",
    "n": 13,
-   "pct": 19,
+   "pct": 18,
    "mine": false
   },
   {
@@ -133,7 +133,7 @@
   {
    "name": "Rest Assured",
    "n": 11,
-   "pct": 16,
+   "pct": 15,
    "mine": true
   },
   {
@@ -1338,6 +1338,32 @@
    ],
    "firstSeen": "2026-12-07T18:08:53.779Z",
    "notified": true
+  },
+  {
+   "id": "gupy-13088980",
+   "src": "Gupy",
+   "title": "Salesforce QA/Tester Sr",
+   "company": "Stefanini Latam",
+   "url": "https://stefaninilatam.gupy.io/job/eyJqb2JJZCI6MTMwODg5ODAsInNvdXJjZSI6Imd1cHlfcG9ydGFsIn0=?jobBoardSource=gupy_portal",
+   "location": "Remoto (Brasil)",
+   "published": "2026-12-31T16:52:30.112Z",
+   "contract": "CLT",
+   "score": 8,
+   "skills": [
+    "Selenium",
+    "API",
+    "Postman",
+    "Playwright",
+    "Financeiro/Seguros"
+   ],
+   "level": "Sênior",
+   "tech": [
+    "Playwright",
+    "Selenium",
+    "Postman"
+   ],
+   "firstSeen": "2026-12-31T20:18:07.081Z",
+   "notified": false
   },
   {
    "id": "inh-ebe9d692-0529-43e1-a93a-9d582fce1d0b",
