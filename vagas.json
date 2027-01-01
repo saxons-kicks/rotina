@@ -1,9 +1,9 @@
 {
- "updatedAt": "2027-01-01T01:47:11.772Z",
+ "updatedAt": "2027-01-01T20:36:42.013Z",
  "stats": {
-  "total": 71,
+  "total": 72,
   "highFit": 30,
-  "withEmail": 1,
+  "withEmail": 2,
   "sourcesOk": 6,
   "sourcesFailed": 0
  },
@@ -11,14 +11,14 @@
   "gupy: 33",
   "himalayas: 5",
   "remotive: 0",
-  "jobicy: 1",
+  "jobicy: 0",
   "inhire: 16",
-  "qabrasil: 1"
+  "qabrasil: 2"
  ],
  "market": [
   {
    "name": "IA / LLM",
-   "n": 31,
+   "n": 32,
    "pct": 44,
    "mine": true
   },
@@ -43,19 +43,19 @@
   {
    "name": "Postman",
    "n": 24,
-   "pct": 34,
+   "pct": 33,
    "mine": true
   },
   {
    "name": "SQL",
    "n": 24,
-   "pct": 34,
+   "pct": 33,
    "mine": true
   },
   {
    "name": "Cypress",
    "n": 21,
-   "pct": 30,
+   "pct": 29,
    "mine": true
   },
   {
@@ -73,13 +73,13 @@
   {
    "name": "JavaScript",
    "n": 16,
-   "pct": 23,
+   "pct": 22,
    "mine": true
   },
   {
    "name": "Python",
    "n": 16,
-   "pct": 23,
+   "pct": 22,
    "mine": false
   },
   {
@@ -2148,6 +2148,27 @@
    ],
    "firstSeen": "2026-12-07T18:08:53.779Z",
    "notified": true
+  },
+  {
+   "id": "qabr-1287",
+   "src": "qa-brasil",
+   "title": "QA de IA em português na Turing (testes manuais do Gemini)",
+   "company": "",
+   "url": "https://github.com/qa-brasil/vagas/issues/1287",
+   "location": "Remoto",
+   "published": "2027-01-01T07:49:04Z",
+   "score": 1,
+   "skills": [
+    "IA"
+   ],
+   "level": "",
+   "tech": [
+    "IA / LLM"
+   ],
+   "applyEmail": "hello@aitraining.jobs",
+   "askSalary": false,
+   "firstSeen": "2027-01-01T20:36:42.013Z",
+   "notified": false
   },
   {
    "id": "inh-7934c7b4-4b2e-4413-8561-c2c3d4ae71fe",
