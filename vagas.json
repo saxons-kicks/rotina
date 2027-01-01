@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-12-31T20:18:07.081Z",
+ "updatedAt": "2027-01-01T01:47:11.772Z",
  "stats": {
   "total": 71,
   "highFit": 30,
@@ -8,7 +8,7 @@
   "sourcesFailed": 0
  },
  "sources": [
-  "gupy: 34",
+  "gupy: 33",
   "himalayas: 5",
   "remotive: 0",
   "jobicy: 1",
@@ -1363,7 +1363,7 @@
     "Postman"
    ],
    "firstSeen": "2026-12-31T20:18:07.081Z",
-   "notified": false
+   "notified": true
   },
   {
    "id": "inh-ebe9d692-0529-43e1-a93a-9d582fce1d0b",
