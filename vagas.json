@@ -1,5 +1,5 @@
 {
- "updatedAt": "2027-01-01T20:36:42.013Z",
+ "updatedAt": "2027-01-02T01:48:49.278Z",
  "stats": {
   "total": 72,
   "highFit": 30,
@@ -2168,7 +2168,7 @@
    "applyEmail": "hello@aitraining.jobs",
    "askSalary": false,
    "firstSeen": "2027-01-01T20:36:42.013Z",
-   "notified": false
+   "notified": true
   },
   {
    "id": "inh-7934c7b4-4b2e-4413-8561-c2c3d4ae71fe",
